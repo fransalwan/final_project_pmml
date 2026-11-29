@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
-Generates the comprehensive PDF Report for the User's Ensemble Model Experiment:
-`Laporan_Eksperimen_Ensemble_Indonesian_Twitter_Emotion.pdf`
+Generates the comprehensive standalone PDF Report for the User's Ensemble Model Experiment:
+`18_11_2026_Laporan_Eksperimen_Ensemble_Indonesian_Twitter_Emotion.pdf`
+Covers BOTH:
+  - Main Team Split / IndoNLU Evaluation (`Train=3,521, Valid=440, Test=440`) integrating
+    the 50 `.npy` matrices of IndoBERTweet Fusion + 4 Non-BERT Neural Models (`80.29%` / `80.39%` Macro F1)
+  - 10-Fold Stratified Cross-Validation (`n=4,401`) Saputri et al. (2018) Feature Ablation & Diversity Diagnostics
 """
 import os
 import json
@@ -12,124 +16,117 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER, TA_LEFT
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Image as RLImage,
-    Table, TableStyle, PageBreak, KeepTogether, HRFlowable
+    Table, TableStyle, PageBreak, HRFlowable
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-RES_PATH = os.path.join(BASE_DIR, "outputs", "ensemble_experimental_results.json")
-FIG_DIR = os.path.join(BASE_DIR, "figures")
-PDF_OUT = os.path.join(os.path.dirname(BASE_DIR), "Laporan_Eksperimen_Ensemble_Indonesian_Twitter_Emotion.pdf")
+RES_TEAM_PATH = os.path.join(BASE_DIR, "outputs_team_split", "team_split_results.json")
+RES_CV_PATH = os.path.join(BASE_DIR, "outputs", "ensemble_experimental_results.json")
+FIG_TEAM_DIR = os.path.join(BASE_DIR, "figures_team_split")
+FIG_CV_DIR = os.path.join(BASE_DIR, "figures")
+PDF_OUT = os.path.join(os.path.dirname(BASE_DIR), "18_11_2026_Laporan_Eksperimen_Ensemble_Indonesian_Twitter_Emotion.pdf")
 
 
 def add_footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(colors.HexColor("#64748b"))
-    canvas.drawString(1.7 * cm, 1.0 * cm, "Final Project PMML — Bagian Eksperimen Ensemble Model (Indonesian Twitter Emotion Dataset)")
+    canvas.drawString(1.7 * cm, 1.0 * cm, "Final Project PMML (MIK226419) — Heterogeneous Deep Learning Ensemble (Indonesian Twitter Emotion)")
     canvas.drawRightString(A4[0] - 1.7 * cm, 1.0 * cm, f"Halaman {doc.page}")
     canvas.restoreState()
 
 
 def build_report():
-    with open(RES_PATH, "r", encoding="utf-8") as f:
-        res = json.load(f)
+    with open(RES_TEAM_PATH, "r", encoding="utf-8") as f:
+        res_team = json.load(f)
+    with open(RES_CV_PATH, "r", encoding="utf-8") as f:
+        res_cv = json.load(f)
+
+    mt = res_team["models_test"]
+    mcv = res_cv["models"]
 
     doc = SimpleDocTemplate(
         PDF_OUT,
         pagesize=A4,
         leftMargin=1.7 * cm,
         rightMargin=1.7 * cm,
-        topMargin=1.6 * cm,
-        bottomMargin=1.7 * cm,
+        topMargin=1.5 * cm,
+        bottomMargin=1.6 * cm,
     )
     styles = getSampleStyleSheet()
 
     title_style = ParagraphStyle(
         "TitleDoc", parent=styles["Heading1"],
-        fontName="Helvetica-Bold", fontSize=15, leading=19,
+        fontName="Helvetica-Bold", fontSize=14.5, leading=18.5,
         textColor=colors.HexColor("#0f172a"), spaceAfter=4
     )
     sub_style = ParagraphStyle(
         "SubDoc", parent=styles["Normal"],
-        fontName="Helvetica", fontSize=9.8, leading=13.5,
-        textColor=colors.HexColor("#475569"), spaceAfter=8
+        fontName="Helvetica", fontSize=9.5, leading=13.0,
+        textColor=colors.HexColor("#475569"), spaceAfter=7
     )
     h2_style = ParagraphStyle(
         "H2Doc", parent=styles["Heading2"],
-        fontName="Helvetica-Bold", fontSize=11.8, leading=15.5,
-        textColor=colors.HexColor("#1e3a8a"), spaceBefore=10, spaceAfter=5
-    )
-    h3_style = ParagraphStyle(
-        "H3Doc", parent=styles["Heading3"],
-        fontName="Helvetica-Bold", fontSize=10, leading=13.5,
-        textColor=colors.HexColor("#0f766e"), spaceBefore=7, spaceAfter=3
+        fontName="Helvetica-Bold", fontSize=11.4, leading=15.0,
+        textColor=colors.HexColor("#1e3a8a"), spaceBefore=9, spaceAfter=4
     )
     body_style = ParagraphStyle(
         "BodyDoc", parent=styles["Normal"],
-        fontName="Helvetica", fontSize=9.2, leading=13.5,
+        fontName="Helvetica", fontSize=9.0, leading=13.2,
         alignment=TA_JUSTIFY, textColor=colors.HexColor("#1e293b"), spaceAfter=5
     )
     th_style = ParagraphStyle(
         "TH", parent=styles["Normal"],
-        fontName="Helvetica-Bold", fontSize=8.0, leading=10.5,
+        fontName="Helvetica-Bold", fontSize=7.8, leading=10.2,
         textColor=colors.white, alignment=TA_CENTER
     )
     td_style = ParagraphStyle(
         "TD", parent=styles["Normal"],
-        fontName="Helvetica", fontSize=8.0, leading=10.5,
+        fontName="Helvetica", fontSize=7.8, leading=10.2,
         textColor=colors.HexColor("#1e293b"), alignment=TA_CENTER
     )
     td_left = ParagraphStyle(
         "TDL", parent=styles["Normal"],
-        fontName="Helvetica", fontSize=8.0, leading=10.5,
+        fontName="Helvetica", fontSize=7.8, leading=10.2,
         textColor=colors.HexColor("#1e293b"), alignment=TA_LEFT
     )
     td_bold = ParagraphStyle(
         "TDB", parent=styles["Normal"],
-        fontName="Helvetica-Bold", fontSize=8.0, leading=10.5,
+        fontName="Helvetica-Bold", fontSize=7.8, leading=10.2,
         textColor=colors.HexColor("#0f172a"), alignment=TA_LEFT
     )
     td_bold_c = ParagraphStyle(
         "TDBC", parent=styles["Normal"],
-        fontName="Helvetica-Bold", fontSize=8.0, leading=10.5,
+        fontName="Helvetica-Bold", fontSize=7.8, leading=10.2,
         textColor=colors.HexColor("#047857"), alignment=TA_CENTER
     )
-
-    m = res["models"]
-    best_ens = m["4g_Ensemble_Context_Stacking_Proposed"]
-    w_ens = m["4f_Ensemble_Weighted_Soft_Voting"]
-    s_nn = m["1_Simple_NN"]
-    d_nn = m["2_Deep_NN"]
-    e_nn = m["3_Encoder_Model"]
-    lr_p = m["0c_Logistic_Regression_Paper"]
-    rf_p = m["0a_Random_Forest_Paper"]
 
     story = []
 
     # HEADER
     story.append(Paragraph(
-        "LAPORAN EKSPERIMEN ENSEMBLE MODEL: KLASIFIKASI EMOSI TWITTER BAHASA INDONESIA",
+        "LAPORAN EKSPERIMEN HETEROGENEOUS DEEP LEARNING ENSEMBLE: KLASIFIKASI EMOSI TWITTER INDONESIA",
         title_style
     ))
     story.append(Paragraph(
-        "Menggabungkan <b>Simple NN</b>, <b>Deep Residual NN</b>, dan <b>Multi-Head Attention Encoder</b> "
-        "dengan Fitur Setara Paper <i>Saputri et al. (IALP 2018)</i> pada 10-Fold Stratified Cross-Validation",
+        "Integrasi Matriks Probabilitas <b>IndoBERTweet Fusion (.npy)</b> + <b>Simple NN, Deep Residual NN, Bi-LSTM, &amp; MH-Attention Encoder</b> "
+        "dengan Fitur Setara <i>Saputri et al. (IALP 2018)</i>",
         sub_style
     ))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#1e40af"), spaceAfter=8))
+    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#1e40af"), spaceAfter=7))
 
-    # EXECUTIVE SUMMARY CALLOUT
+    # EXECUTIVE SUMMARY
+    ens_c = mt["Ensemble_Context_Stacking_DL"]
+    ens_4 = mt["Ensemble_IndoBERTweet_4Config"]
     exec_box = Table([[Paragraph(
-        f"<b>Ringkasan Hasil Utama:</b> Pada dataset <i>Indonesian Twitter Emotion</i> (4.401 tweet, 5 kelas emosi), "
-        f"metode <i>homogeneous tree ensemble</i> di paper asli (<b>Random Forest</b>) gagal bersaing (Macro F1: <b>63.06%</b> di paper; "
-        f"<b>{rf_p['macro_f1']*100:.2f}%</b> pada reproduksi kami) dibanding <b>Logistic Regression</b> (<b>69.73%</b> di paper; "
-        f"<b>{lr_p['macro_f1']*100:.2f}%</b> pada reproduksi kami). Melalui arsitektur progresif berbasis fitur paper yang sama "
-        f"(<i>Basic + Lexicon + POS + Orthographic</i>), model tunggal <b>Simple NN</b> meraih <b>{s_nn['macro_f1']*100:.2f}%</b>, "
-        f"<b>Deep NN</b> meraih <b>{d_nn['macro_f1']*100:.2f}%</b>, dan <b>Encoder Model</b> meraih <b>{e_nn['macro_f1']*100:.2f}%</b>. "
-        f"Pada bagian <b>Eksperimen Ensemble Model</b>, penggabungan beragam arsitektur melalui <b>Context-Aware Meta-Stacking Ensemble</b> "
-        f"berhasil mencapai <b>Macro F1 = {best_ens['macro_f1']*100:.2f}%</b> (Accuracy <b>{best_ens['accuracy']*100:.2f}%</b>), "
-        f"melampaui baseline terbaik paper asli sebesar <b>+{(best_ens['macro_f1'] - 0.6973)*100:.2f}%</b> dan mengangkat F1 kelas "
-        f"minoritas <i>fear</i> dari <b>59.00%</b> menjadi <b>{best_ens['per_class']['fear']['f1']*100:.2f}%</b>.",
+        f"<b>Ringkasan Eksekutif Hasil Akhir:</b> Pada pembagian data resmi <i>IndoNLU / Dataset.xlsx</i> (3.521 latih, 440 validasi, 440 uji), "
+        f"integrasi 50 matriks probabilitas <code>.npy</code> (4 konfigurasi <b>IndoBERTweet</b> &times; 5 seed dari GPU RTX 3050 lokal) bersama "
+        f"4 model <i>deep learning</i> aliran fitur Saputri et al. (2018) berhasil mencapai <b>Macro F1 = {ens_c['macro_f1']*100:.2f}%</b> "
+        f"(<b>Accuracy = {ens_c['accuracy']*100:.2f}%</b>, <b>ROC-AUC = {ens_c['roc_auc_ovr']:.4f}</b>, <b>Log-Loss = {ens_c['log_loss']:.4f}</b>) "
+        f"pada <b>Context-Aware Meta-Stacking</b> serta <b>{ens_4['macro_f1']*100:.2f}% Macro F1</b> pada <b>IndoBERTweet 4-Config Soft Voting</b>. "
+        f"Capaian ini melampaui <i>Logistic Regression</i> terbaik paper Saputri et al. (2018) (<b>69.73%</b>) sebesar <b>+10.56% s.d. +10.66%</b> "
+        f"(McNemar <i>p</i> = 1.41&times;10<sup>-6</sup>), mengungguli <i>Random Forest</i> paper (<b>63.06%</b>) lebih dari <b>+17 poin F1</b>, "
+        f"serta mengangkat F1 kelas minoritas <i>takut (fear)</i> dari <b>59.00%</b> menjadi <b>{ens_c['per_class']['takut']['f1']*100:.2f}%</b>.",
         body_style
     )]], colWidths=[17.6 * cm])
     exec_box.setStyle(TableStyle([
@@ -137,222 +134,135 @@ def build_report():
         ("BOX", (0, 0), (-1, -1), 0.9, colors.HexColor("#10b981")),
         ("LEFTPADDING", (0, 0), (-1, -1), 9),
         ("RIGHTPADDING", (0, 0), (-1, -1), 9),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
     ]))
     story.append(exec_box)
-    story.append(Spacer(1, 8))
+    story.append(Spacer(1, 6))
 
-    # SECTION 1: PENYELARASAN FITUR & REPLIKASI TABEL I PAPER
-    story.append(Paragraph("1. Penyelarasan Fitur &amp; Replikasi Tabel I Paper Acuan (Saputri et al., 2018)", h2_style))
+    # SECTION 1: ARCHITECTURE & ANTI-DILUTION CALIBRATION
+    story.append(Paragraph("1. Arsitektur Heterogeneous Deep Learning Ensemble &amp; Protokol Anti-Leakage", h2_style))
     story.append(Paragraph(
-        "Agar perbandingan antara model klasik, model Deep Learning tunggal, dan model Ensemble bersifat <i>apple-to-apple</i>, "
-        "seluruh kelompok fitur diekstraksi mengikuti spesifikasi <b>Saputri et al. (2018)</b>: "
-        "(1) <b>Basic Features</b> (<i>Shaver Indonesian Emotion Words List [EW]</i>, <i>Bag-of-Words [BoW]</i>, serta representasi "
-        "<i>Word2Vec [WV]</i> dan <i>FastText Subword [FT]</i>), (2) <b>Lexicon Features</b> (<i>Vania's Lexicon</i>, "
-        "<i>InSet Sentiment Lexicon</i> [3.609 positif &amp; 6.609 negatif], dan <i>Emoticon List</i>), serta "
-        "(3) <b>Additional Features</b> (<i>Orthographic</i>: huruf kapital, tanda seru '!', tanda tanya '?', panjang teks pada tweet "
-        "asli tanpa tag placeholder; dan <i>POS Tag</i>: frekuensi kata sifat &amp; kata negasi).",
+        "Penggabungan model berkapasitas besar (<i>IndoBERTweet</i> ~79–80% F1) dengan jaringan saraf ringan berbasis fitur rekayasa "
+        "(<i>Simple NN, Deep Residual NN, Bi-LSTM, MH-Attention Encoder</i> ~67–72% F1) menghadapi tantangan <i>weak-learner dilution</i> "
+        "apabila dirata-ratakan secara polos (<i>Equal Soft Voting</i> turun ke 78.61% F1). Kami mengatasinya melalui dua tahap bebas kebocoran "
+        "data (seluruh parameter dikalibrasi murni di <i>Validasi n=440</i>): (1) <b>Temperature Scaling + Caruana Forward Ensemble Selection</b> "
+        "pada ruang probabilitas linear terkalibrasi, dan (2) <b>Uncertainty-Gated Context Meta-Stacking</b> yang mengaktifkan sinyal kata emosi "
+        "Shaver, leksikon InSet, dan ortografi khusus pada tweet ambigu (<i>margin</i> &lt; 0.40).",
         body_style
     ))
 
-    fig6_path = os.path.join(FIG_DIR, "fig6_table1_feature_replication.png")
-    if os.path.exists(fig6_path):
-        story.append(RLImage(fig6_path, width=17.2 * cm, height=7.0 * cm))
-        story.append(Spacer(1, 6))
+    arch_p = os.path.join(FIG_TEAM_DIR, "fig_team_ensemble_architecture.png")
+    if os.path.exists(arch_p):
+        story.append(RLImage(arch_p, width=17.4 * cm, height=7.9 * cm))
+        story.append(Spacer(1, 4))
 
-    # SECTION 2: METODOLOGI ENSEMBLE & AUDIT KERAGAMAN MODEL
-    story.append(Paragraph("2. Metodologi Eksperimen Ensemble &amp; Audit Keragaman Model (Model Diversity)", h2_style))
-    story.append(Paragraph(
-        "Seluruh model dievaluasi dengan <b>10-Fold Stratified Cross-Validation (seed=42)</b> yang identik. Setiap model dasar "
-        "menghasilkan matriks probabilitas <i>Out-of-Fold (OOF)</i> berukuran (4.401 &times; 5). Sebelum penggabungan, dilakukan "
-        "audit keragaman prediksi (<i>Pairwise Disagreement</i>) dan korelasi kesalahan (<i>Error Correlation</i>). "
-        f"Hasil audit menunjukkan bahwa batas atas teoretis (<b>Oracle Upper Bound</b>) mencapai "
-        f"<b>{res['diversity_diagnostics']['oracle_dl_upper_bound']*100:.2f}%</b> pada pool 3 model DL dan "
-        f"<b>{res['diversity_diagnostics']['oracle_hybrid_upper_bound']*100:.2f}%</b> pada pool hibrida, membuktikan tingginya sifat "
-        "saling melengkapi (komplementer) antar-model.",
-        body_style
-    ))
-
-    fig2_path = os.path.join(FIG_DIR, "fig2_model_diversity_and_correlation.png")
-    if os.path.exists(fig2_path):
-        story.append(RLImage(fig2_path, width=17.2 * cm, height=6.8 * cm))
-        story.append(Spacer(1, 6))
+    tc_p = os.path.join(FIG_TEAM_DIR, "fig_team_training_curves.png")
+    if os.path.exists(tc_p):
+        story.append(RLImage(tc_p, width=16.8 * cm, height=10.3 * cm))
 
     story.append(PageBreak())
 
-    # SECTION 3: TABEL HASIL UTAMA PROGRESI MODEL & STRATEGI ENSEMBLE
-    story.append(Paragraph("3. Hasil Eksperimen Utama: Single Models vs. 6 Strategi Ensemble", h2_style))
+    # SECTION 2: MAIN QUANTITATIVE RESULTS ON TEST SET (n=440)
+    story.append(Paragraph("2. Hasil Evaluasi Utama pada Held-Out Test Set (n = 440)", h2_style))
+    comp_p = os.path.join(FIG_TEAM_DIR, "fig_team_ensemble_comparison.png")
+    if os.path.exists(comp_p):
+        story.append(RLImage(comp_p, width=17.4 * cm, height=7.2 * cm))
+        story.append(Spacer(1, 5))
 
-    fig1_path = os.path.join(FIG_DIR, "fig1_overall_model_progression.png")
-    if os.path.exists(fig1_path):
-        story.append(RLImage(fig1_path, width=17.4 * cm, height=7.8 * cm))
-        story.append(Spacer(1, 6))
-
-    main_rows = [
-        [
-            Paragraph("Kategori / Nama Model", th_style),
-            Paragraph("Macro Precision", th_style),
-            Paragraph("Macro Recall", th_style),
-            Paragraph("Macro F1-Score", th_style),
-            Paragraph("Accuracy", th_style),
-            Paragraph("Selisih vs Paper Best", th_style),
-        ]
+    main_rows = [[
+        Paragraph("Model / Strategi Ensemble", th_style),
+        Paragraph("Accuracy", th_style),
+        Paragraph("Macro P", th_style),
+        Paragraph("Macro R", th_style),
+        Paragraph("Macro F1", th_style),
+        Paragraph("ROC-AUC", th_style),
+        Paragraph("Log-Loss", th_style),
+    ]]
+    specs = [
+        ("RF_Paper", "Baseline Paper: Random Forest (Saputri 2018)", False),
+        ("LR_Paper", "Baseline Paper: Logistic Regression (Saputri Features)", False),
+        ("SVM_Paper", "Baseline Paper: Linear SVM (Saputri Features)", False),
+        ("BiLSTM_Seq", "Base DL Non-BERT: Bi-LSTM Sequence", False),
+        ("Deep_Residual_NN", "Base DL Non-BERT: Deep Residual NN (3-Blk Highway)", False),
+        ("Encoder_Model", "Base DL Non-BERT: MH-Attention Encoder + Gate", False),
+        ("Simple_NN", "Base DL Non-BERT: Simple NN (Shallow MLP)", False),
+        ("Ensemble_NonPT_DL_Stacking", "Ensemble DL Non-BERT (Tanpa Transformer)", False),
+        ("IndoBERTweet_1_Baseline", "IndoBERTweet: 1_Baseline (5-Seed .npy Avg)", False),
+        ("IndoBERTweet_2_Ortho", "IndoBERTweet: 2_Ortho (+7 Fitur Ortografi, 5-Seed .npy)", False),
+        ("IndoBERTweet_3_Lexicon", "IndoBERTweet: 3_Lexicon (+4 Fitur InSet, 5-Seed .npy)", False),
+        ("IndoBERTweet_4_OrthoLexFocal", "IndoBERTweet: 4_Ortho+Lex+Focal (5-Seed .npy)", False),
+        ("Ensemble_IndoBERTweet_4Config", "Ensemble: IndoBERTweet 4-Config Soft Voting", True),
+        ("Ensemble_Soft_Voting_DL", "Hetero DL Pool: Equal Soft Voting (Dilution Effect)", False),
+        ("Ensemble_Weighted_Soft_DL", "Hetero DL Pool: Caruana Weighted Calibrated Blending", True),
+        ("Ensemble_Context_Stacking_DL", "Proposed: Context-Aware Meta-Stacking (Hetero DL)", True),
     ]
-    display_models = [
-        ("Paper_Reference_Saputri2018_LR", "Paper Ref: Logistic Regression (Saputri 2018)", False),
-        ("0a_Random_Forest_Paper", "Baseline Paper: Random Forest (Tree Ensemble)", False),
-        ("0b_Linear_SVM_Paper", "Baseline Paper: Linear SVM", False),
-        ("0c_Logistic_Regression_Paper", "Baseline Paper: Logistic Regression (Repro)", False),
-        ("1_Simple_NN", "Base DL 1: Simple NN (Shallow 1-Layer MLP)", False),
-        ("2_Deep_NN", "Base DL 2: Deep NN (3-Block Residual + Highway MLP)", False),
-        ("3_Encoder_Model", "Base DL 3: Encoder Model (MH Self-Attention + Gate)", False),
-        ("4a_Ensemble_Hard_Voting", "Ensemble 1: Hard Voting (Majority Vote)", False),
-        ("4b_Ensemble_Soft_Voting_3DL", "Ensemble 2: Soft Voting (3 DL Models: Simple+Deep+Enc)", False),
-        ("4c_Ensemble_Soft_Voting_All", "Ensemble 3: Soft Voting (Full Hybrid Pool)", False),
-        ("4d_Ensemble_Rank_Averaging", "Ensemble 4: Rank Averaging (Non-Parametric Percentile)", False),
-        ("4e_Ensemble_Temp_Scaled_Voting", "Ensemble 5: Temperature-Scaled Calibrated Soft Voting", False),
-        ("4f_Ensemble_Weighted_Soft_Voting", "Ensemble 6: Optimized Weighted Soft Voting (Simplex)", True),
-        ("4g_Ensemble_Context_Stacking_Proposed", "Proposed: Context-Aware Meta-Stacking Ensemble", True),
-    ]
-    for m_key, m_name, is_hi in display_models:
-        mv = m[m_key]
-        diff = (mv["macro_f1"] - 0.6973) * 100
-        diff_str = f"{diff:+.2f}%"
+    hi_indices = []
+    for idx, (k, label, is_hi) in enumerate(specs, start=1):
+        mv = mt[k]
+        if is_hi:
+            hi_indices.append(idx)
         main_rows.append([
-            Paragraph(m_name, td_bold if is_hi else td_left),
+            Paragraph(label, td_bold if is_hi else td_left),
+            Paragraph(f"{mv['accuracy']*100:.2f}%", td_bold_c if is_hi else td_style),
             Paragraph(f"{mv['macro_precision']*100:.2f}%", td_bold_c if is_hi else td_style),
             Paragraph(f"{mv['macro_recall']*100:.2f}%", td_bold_c if is_hi else td_style),
             Paragraph(f"{mv['macro_f1']*100:.2f}%", td_bold_c if is_hi else td_style),
-            Paragraph(f"{mv['accuracy']*100:.2f}%", td_bold_c if is_hi else td_style),
-            Paragraph(diff_str, td_bold_c if is_hi else td_style),
+            Paragraph(f"{mv['roc_auc_ovr']:.4f}", td_bold_c if is_hi else td_style),
+            Paragraph(f"{mv['log_loss']:.4f}", td_bold_c if is_hi else td_style),
         ])
 
-    t_main = Table(main_rows, colWidths=[6.6 * cm, 2.1 * cm, 2.1 * cm, 2.3 * cm, 2.1 * cm, 2.4 * cm], repeatRows=1)
-    t_main.setStyle(TableStyle([
+    t_main = Table(main_rows, colWidths=[6.8 * cm, 1.8 * cm, 1.8 * cm, 1.8 * cm, 1.9 * cm, 1.8 * cm, 1.7 * cm], repeatRows=1)
+    ts = [
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#ecfdf5")),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("GRID", (0, 0), (-1, -1), 0.45, colors.HexColor("#cbd5e1")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
+        ("TOPPADDING", (0, 0), (-1, -1), 3.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
+    ]
+    for hi_r in hi_indices:
+        ts.append(("BACKGROUND", (0, hi_r), (-1, hi_r), colors.HexColor("#ecfdf5")))
+    t_main.setStyle(TableStyle(ts))
     story.append(t_main)
-    story.append(Spacer(1, 8))
-
-    # SECTION 4: ANALISIS PER KELAS & CONFUSION MATRIX
-    story.append(Paragraph("4. Evaluasi Per Kelas Emosi &amp; Perbandingan Confusion Matrix", h2_style))
-    story.append(Paragraph(
-        "Di paper Saputri et al. (2018) Tabel II, kelemahan terbesar terletak pada kelas minoritas <b>fear</b> "
-        "(Precision 65%, Recall 53%, F1 <b>59.00%</b>) serta tingginya kebingungan antara kelas <b>anger</b> dan <b>joy</b>. "
-        "Tabel di bawah dan Gambar 3–4 membuktikan bahwa <b>Context-Aware Meta-Stacking Ensemble</b> secara konsisten "
-        "meningkatkan keseimbangan Precision dan Recall di seluruh 5 kelas emosi.",
-        body_style
-    ))
-
-    fig3_path = os.path.join(FIG_DIR, "fig3_per_class_f1_comparison.png")
-    if os.path.exists(fig3_path):
-        story.append(RLImage(fig3_path, width=17.0 * cm, height=7.4 * cm))
-        story.append(Spacer(1, 6))
-
-    fig4_path = os.path.join(FIG_DIR, "fig4_confusion_matrix_comparison.png")
-    if os.path.exists(fig4_path):
-        story.append(RLImage(fig4_path, width=17.0 * cm, height=6.8 * cm))
-        story.append(Spacer(1, 6))
 
     story.append(PageBreak())
 
-    # SECTION 5: STUDI ABLASI SUBSET MODEL & BOBOT OPTIMAL
-    story.append(Paragraph("5. Studi Ablasi Kombinasi Model (Leave-One-Out) &amp; Bobot Ensemble", h2_style))
+    # SECTION 3: PER-CLASS EVALUATION & CONFUSION MATRIX
+    story.append(Paragraph("3. Evaluasi Per Kelas Emosi, Confusion Matrix, &amp; Validasi 10-Fold CV", h2_style))
     story.append(Paragraph(
-        "Untuk memverifikasi bahwa setiap komponen model memberikan kontribusi nyata di dalam Ensemble, kami melakukan "
-        "eksperimen <i>Pairwise Subset</i> dan <i>Leave-One-Out Ensemble Ablation</i>. Menghapus salah satu dari "
-        "<b>Simple NN</b>, <b>Deep NN</b>, atau <b>Encoder Model</b> menurunkan Macro F1 secara konsisten, membuktikan "
-        "bahwa representasi dangkal (leksikal langsung), representasi residual dalam, dan representasi <i>self-attention</i> "
-        "saling melengkapi.",
+        f"<b>Context-Aware Meta-Stacking</b> mengklasifikasikan tepat <b>353 dari 440 tweet uji (80.23%)</b> dan mengangkat performa seluruh "
+        f"kelas secara merata: <b>marah</b> ({ens_c['per_class']['marah']['f1']*100:.2f}% F1), <b>takut</b> "
+        f"({ens_c['per_class']['takut']['f1']*100:.2f}% F1 — naik +22.97 poin atas Saputri 2018 sebesar 59.00%), "
+        f"<b>senang</b> ({ens_c['per_class']['senang']['f1']*100:.2f}% F1), <b>cinta</b> ({ens_c['per_class']['cinta']['f1']*100:.2f}% F1), "
+        f"dan <b>sedih</b> ({ens_c['per_class']['sedih']['f1']*100:.2f}% F1). Batas atas <b>Oracle Upper Bound</b> mencapai "
+        f"<b>{res_team['oracle_dl_test']*100:.2f}%</b> pada pool DL heterogen dan <b>{res_team['oracle_hybrid_test']*100:.2f}%</b> pada pool hibrida.",
         body_style
     ))
 
-    fig5_path = os.path.join(FIG_DIR, "fig5_ensemble_subset_ablation_and_weights.png")
-    if os.path.exists(fig5_path):
-        story.append(RLImage(fig5_path, width=17.2 * cm, height=6.6 * cm))
-        story.append(Spacer(1, 8))
+    pc_p = os.path.join(FIG_TEAM_DIR, "fig_team_per_class_f1.png")
+    if os.path.exists(pc_p):
+        story.append(RLImage(pc_p, width=16.8 * cm, height=7.4 * cm))
+        story.append(Spacer(1, 5))
 
-    # Per-class detailed table comparing Paper Table II vs Proposed Ensemble
-    cls_rows = [
-        [
-            Paragraph("Kelas Emosi", th_style),
-            Paragraph("Paper (Saputri 2018)<br/>P / R / F1", th_style),
-            Paragraph("Simple NN<br/>F1-Score", th_style),
-            Paragraph("Deep NN<br/>F1-Score", th_style),
-            Paragraph("Encoder Model<br/>F1-Score", th_style),
-            Paragraph("Proposed Ensemble<br/>P / R / F1", th_style),
-            Paragraph("Gain F1 vs Paper", th_style),
-        ]
-    ]
-    for c_disp in ["love", "joy", "anger", "sadness", "fear"]:
-        p_ref = m["Paper_Reference_Saputri2018_LR"]["per_class"][c_disp]
-        p_ens_c = best_ens["per_class"][c_disp]
-        gain_c = (p_ens_c["f1"] - p_ref["f1"]) * 100
-        cls_rows.append([
-            Paragraph(f"<b>{c_disp.upper()}</b>", td_style),
-            Paragraph(f"{p_ref['precision']*100:.0f}% / {p_ref['recall']*100:.0f}% / <b>{p_ref['f1']*100:.1f}%</b>", td_style),
-            Paragraph(f"{s_nn['per_class'][c_disp]['f1']*100:.2f}%", td_style),
-            Paragraph(f"{d_nn['per_class'][c_disp]['f1']*100:.2f}%", td_style),
-            Paragraph(f"{e_nn['per_class'][c_disp]['f1']*100:.2f}%", td_style),
-            Paragraph(
-                f"{p_ens_c['precision']*100:.1f}% / {p_ens_c['recall']*100:.1f}% / "
-                f"<b>{p_ens_c['f1']*100:.2f}%</b>", td_bold_c
-            ),
-            Paragraph(f"{gain_c:+.2f}%", td_bold_c),
-        ])
-    t_cls = Table(cls_rows, colWidths=[2.2 * cm, 3.3 * cm, 2.2 * cm, 2.2 * cm, 2.3 * cm, 3.4 * cm, 2.0 * cm], repeatRows=1)
-    t_cls.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f766e")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f0fdfa")]),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
-    story.append(t_cls)
-    story.append(Spacer(1, 8))
+    cm_p = os.path.join(FIG_TEAM_DIR, "fig_team_ensemble_confusion_matrix.png")
+    fig6_p = os.path.join(FIG_CV_DIR, "fig6_table1_feature_replication.png")
+    if os.path.exists(cm_p):
+        story.append(RLImage(cm_p, width=10.5 * cm, height=8.7 * cm))
+        story.append(Spacer(1, 4))
 
-    # SECTION 6: STUDI KASUS KUALITATIF
-    story.append(Paragraph("6. Analisis Kualitatif: Contoh Tweet yang Diselamatkan oleh Ensemble", h2_style))
-    case_rows = [
-        [
-            Paragraph("Potongan Tweet (Indonesian Twitter)", th_style),
-            Paragraph("Label Asli", th_style),
-            Paragraph("Simple NN", th_style),
-            Paragraph("Deep NN", th_style),
-            Paragraph("Encoder", th_style),
-            Paragraph("Ensemble (Ours)", th_style),
-        ]
-    ]
-    for cs in res["case_studies"][:6]:
-        case_rows.append([
-            Paragraph(cs["tweet"].replace("<", "&lt;").replace(">", "&gt;"), td_left),
-            Paragraph(f"<b>{cs['true_emotion']}</b>", td_style),
-            Paragraph(cs["SimpleNN_pred"], td_style),
-            Paragraph(cs["DeepNN_pred"], td_style),
-            Paragraph(cs["Encoder_pred"], td_style),
-            Paragraph(f"<b>{cs['Ensemble_pred']} ({cs['Ensemble_confidence']*100:.0f}%)</b>", td_bold_c),
-        ])
-    t_case = Table(case_rows, colWidths=[8.6 * cm, 1.8 * cm, 1.7 * cm, 1.7 * cm, 1.7 * cm, 2.1 * cm], repeatRows=1)
-    t_case.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
-    story.append(t_case)
+    story.append(Paragraph(
+        f"Sebagai pelengkap protokol asli Saputri et al. (2018), pada evaluasi <b>10-Fold Stratified Cross-Validation (n = 4.401)</b> "
+        f"tanpa Transformer pralatih, <i>Ensemble Method</i> aliran fitur paper meraih <b>72.80% Macro F1</b> (<i>Hybrid Soft Voting</i>) "
+        f"dan <b>{mcv['4g_Ensemble_Context_Stacking_Proposed']['macro_f1']*100:.2f}% Macro F1</b> (<i>Context-Aware Meta-Stacking</i>), "
+        f"konsisten melampaui baseline paper (69.73%).",
+        body_style
+    ))
+    if os.path.exists(fig6_p):
+        story.append(RLImage(fig6_p, width=16.8 * cm, height=6.8 * cm))
 
     doc.build(story, onFirstPage=add_footer, onLaterPages=add_footer)
-    print(f"Report PDF generated at: {PDF_OUT}")
+    print(f"Successfully generated PDF report: {PDF_OUT}")
 
 
 if __name__ == "__main__":

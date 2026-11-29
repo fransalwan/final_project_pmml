@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """
 Builds and executes the complete Jupyter Notebook for the User's Ensemble Model Experiment:
-`Ensemble_Model_Indonesian_Twitter_Emotion.ipynb`
+`18_11_2026Ensemble_Model_Indonesian_Twitter_Emotion.ipynb`
 """
 import os
-import json
 import nbformat
 from nbformat.v4 import new_notebook, new_markdown_cell, new_code_cell
 from nbclient import NotebookClient
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-NB_OUT = os.path.join(os.path.dirname(BASE_DIR), "Ensemble_Model_Indonesian_Twitter_Emotion.ipynb")
+NB_OUT = os.path.join(os.path.dirname(BASE_DIR), "18_11_2026Ensemble_Model_Indonesian_Twitter_Emotion.ipynb")
 
 
 def build_notebook():
@@ -18,142 +17,110 @@ def build_notebook():
     cells = []
 
     cells.append(new_markdown_cell(
-        "# Eksperimen Ensemble Model: Klasifikasi Emosi Twitter Bahasa Indonesia\n"
-        "**Dataset & Acuan Fitur:** *Emotion Classification on Indonesian Twitter Dataset* (Saputri, Mahendra, & Adriani — IALP 2018)  \n"
-        "**Sumber Data:** `https://github.com/meisaputri21/Indonesian-Twitter-Emotion-Dataset` (4.401 Tweet, 5 Kelas Emosi: `anger`, `fear`, `joy`/`happy`, `love`, `sadness`)\n\n"
+        "# Eksperimen Heterogeneous Deep Learning Ensemble: Klasifikasi Emosi Twitter Bahasa Indonesia\n"
+        "**Mata Kuliah:** Pembelajaran Mesin Mendalam Lanjut (`MIK226419`) — Magister Kecerdasan Artifisial, FMIPA UGM  \n"
+        "**Dataset & Acuan Fitur:** *Emotion Classification on Indonesian Twitter Dataset* (Saputri, Mahendra, & Adriani — IALP 2018) / IndoNLU `emot`  \n\n"
         "---\n\n"
-        "## Ringkasan Metodologi Bagian Eksperimen Ensemble\n"
-        "1. **Penyelarasan Fitur & Protokol Evaluasi (Setara Paper):**\n"
-        "   - Seluruh model menggunakan kelompok fitur yang disamakan dengan **Tabel I Saputri et al. (2018)**: `Basic (EW + BoW + FastText/Word2Vec)` + `Lexicon (Vania + InSet + Emoticon)` + `POS Tag` + `Orthographic`.\n"
-        "   - Evaluasi menggunakan **10-Fold Stratified Cross-Validation (`seed=42`)** yang identik di seluruh model, menghasilkan matriks probabilitas **Out-of-Fold (OOF)** berukuran `(4401, 5)`.\n"
-        "2. **Tiga Tingkatan Base Deep Learning Models:**\n"
-        "   - **Model 1 (`Simple NN`):** Shallow 1-Hidden-Layer MLP (`GELU` + `Dropout`).\n"
-        "   - **Model 2 (`Deep NN`):** 3-Block Deep Residual & Highway MLP dengan `LayerNormalization` dan *Class-Balanced Weighting*.\n"
-        "   - **Model 3 (`Encoder Model`):** Dual-Stream *Multi-Head Self-Attention Transformer Encoder* + *Contextual Gate Fusion* dengan fitur paper.\n"
-        "3. **Enam Strategi Ensemble yang Diuji (Nested 10-Fold OOF Tanpa Data Leakage):**\n"
-        "   - `Hard Voting` (Majority Vote)\n"
-        "   - `Soft Voting` (Equal Probability Averaging — 3 DL Models & Full Hybrid Pool)\n"
-        "   - `Rank Averaging Ensemble` (Non-Parametric Percentile Rank Fusion)\n"
-        "   - `Temperature-Scaled Soft Voting` (Logit Calibration per Fold)\n"
-        "   - `Optimized Weighted Soft Voting` (Simplex Dirichlet/Grid Optimization)\n"
-        "   - **Proposed `Context-Aware Meta-Stacking Ensemble`:** Menggabungkan probabilitas terkalibrasi, fitur ketidakpastian prediksi (*entropy* & *margin*), serta sinyal ortografi/leksikon kunci dengan *Class-Prior Threshold Calibration*."
+        "## Ringkasan Arsitektur & Kontribusi Eksperimen Ensemble\n"
+        "1. **Integrasi Lintas Paradigma (`.npy` Probability Pool):**\n"
+        "   - **Pool A (Pretrained Domain Transformer — GPU Lokal RTX 3050 FP16):** 4 konfigurasi fusi **IndoBERTweet** (`1_baseline`, `2_ortho`, `3_lexicon`, `4_ortho+lex+focal`) × 5 seed (`42–46`) = **50 matriks `.npy` (`440 × 5`)**.\n"
+        "   - **Pool B (Non-Pretrained Multi-Stream Neural — Fitur Saputri 2018):** `Simple NN`, `Deep Residual NN`, `Bi-LSTM Sequence`, dan `Multi-Head Self-Attention Encoder`.\n"
+        "2. **Kalibrasi Anti-Dilution & Anti-Leakage (`Valid n=440` → `Test n=440`):**\n"
+        "   - Mengatasi fenomena *Weak-Learner Dilution* pada *Equal Soft Voting* (`78,61%`) menggunakan **Temperature Scaling + Caruana Forward Ensemble Selection** dan **Uncertainty-Gated Context Meta-Stacking** (`margin < 0,40`), mencapai **`80,29%` Macro F1 (`80,23%` Accuracy, `ROC-AUC = 0,9552`, `Log-Loss = 0,5919`)** serta **`80,39%` Macro F1** pada *IndoBERTweet 4-Config Soft Voting*.\n"
+        "3. **Validasi Ketahanan 10-Fold Stratified CV (`n=4.401`):**\n"
+        "   - Replikasi penuh **Tabel I Saputri et al. (2018)** dan evaluasi *10-Fold OOF Ensemble*."
     ))
 
     cells.append(new_code_cell(
         "import os\n"
         "import json\n"
+        "import glob\n"
         "import numpy as np\n"
         "import pandas as pd\n"
-        "import matplotlib.pyplot as plt\n"
         "from IPython.display import Image, display\n\n"
-        "RES_PATH = 'indo_emotion_ensemble/outputs/ensemble_experimental_results.json'\n"
-        "with open(RES_PATH, 'r', encoding='utf-8') as f:\n"
-        "    res = json.load(f)\n\n"
-        "print('Dataset Summary:', json.dumps(res['dataset_summary'], indent=2))"
+        "with open('indo_emotion_ensemble/outputs_team_split/team_split_results.json', 'r', encoding='utf-8') as f:\n"
+        "    res_team = json.load(f)\n"
+        "with open('indo_emotion_ensemble/outputs/ensemble_experimental_results.json', 'r', encoding='utf-8') as f:\n"
+        "    res_cv = json.load(f)\n\n"
+        "npy_files = sorted(glob.glob('indo_emotion_ensemble/indobertweet_probs/*.npy'))\n"
+        "print(f'Total IndoBERTweet .npy matrices verified: {len(npy_files)}')\n"
+        "print('Split Info (IndoNLU / Dataset.xlsx):', json.dumps(res_team['split_info'], indent=2))"
     ))
 
     cells.append(new_markdown_cell(
-        "## 1. Replikasi Tabel I Paper Acuan (Saputri et al., 2018)\n"
-        "Memverifikasi kontribusi masing-masing kelompok fitur (`EW`, `BoW`, `WV`, `FT`, `Basic`, `Lex`, `Ort+POS`, dan `Full Combined`) pada `Logistic Regression`, `Linear SVM`, dan `Random Forest`."
+        "## 1. Arsitektur Heterogeneous Ensemble & Dinamika Konvergensi"
     ))
 
     cells.append(new_code_cell(
-        "t1_df = pd.DataFrame(res['table1_feature_ablation']).T * 100\n"
+        "display(Image('indo_emotion_ensemble/figures_team_split/fig_team_ensemble_architecture.png'))\n"
+        "display(Image('indo_emotion_ensemble/figures_team_split/fig_team_training_curves.png'))"
+    ))
+
+    cells.append(new_markdown_cell(
+        "## 2. Hasil Evaluasi Utama pada Held-Out Test Set (`n = 440`)\n"
+        "Membandingkan *Baseline Klasik (Saputri 2018)*, *Base DL Non-BERT*, *4 Varian IndoBERTweet (`.npy`)*, serta strategi *Ensemble* (*Equal Soft Voting* vs *Caruana Weighted* vs *Context-Aware Meta-Stacking*)."
+    ))
+
+    cells.append(new_code_cell(
+        "mt = res_team['models_test']\n"
+        "rows_t = []\n"
+        "for k, v in mt.items():\n"
+        "    rows_t.append({\n"
+        "        'Model / Strategy': k,\n"
+        "        'Accuracy (%)': v['accuracy'] * 100,\n"
+        "        'Macro P (%)': v['macro_precision'] * 100,\n"
+        "        'Macro R (%)': v['macro_recall'] * 100,\n"
+        "        'Macro F1 (%)': v['macro_f1'] * 100,\n"
+        "        'ROC-AUC': v.get('roc_auc_ovr', 0.0),\n"
+        "        'Log-Loss': v.get('log_loss', 0.0),\n"
+        "        'Gain vs Saputri 2018 (%)': (v['macro_f1'] - 0.6973) * 100,\n"
+        "    })\n"
+        "df_team_res = pd.DataFrame(rows_t).set_index('Model / Strategy')\n"
+        "display(df_team_res.round(3))\n"
+        "print('Learned Caruana Simplex Weights (Hetero DL Pool):')\n"
+        "print(json.dumps({k: round(v, 4) for k, v in res_team['weights_hetero_dl'].items()}, indent=2))\n"
+        "print('McNemar Exact Tests vs Proposed Ensemble:')\n"
+        "print(json.dumps(res_team['mcnemar_vs_best_ensemble'], indent=2))\n"
+        "display(Image('indo_emotion_ensemble/figures_team_split/fig_team_ensemble_comparison.png'))"
+    ))
+
+    cells.append(new_markdown_cell(
+        "## 3. Evaluasi Per Kelas Emosi (`cinta`, `takut`, `sedih`, `senang`, `marah`) & Confusion Matrix (`n = 440`)"
+    ))
+
+    cells.append(new_code_cell(
+        "cls_order = ['cinta', 'takut', 'sedih', 'senang', 'marah']\n"
+        "sel_models = ['LR_Paper', 'BiLSTM_Seq', 'Encoder_Model', 'IndoBERTweet_1_Baseline', 'IndoBERTweet_2_Ortho', 'IndoBERTweet_3_Lexicon', 'Ensemble_IndoBERTweet_4Config', 'Ensemble_Context_Stacking_DL']\n"
+        "p_rows = []\n"
+        "for m_k in sel_models:\n"
+        "    r = {'Model': m_k}\n"
+        "    for c in cls_order:\n"
+        "        r[f'{c.upper()} F1 (%)'] = mt[m_k]['per_class'][c]['f1'] * 100\n"
+        "    r['MACRO F1 (%)'] = mt[m_k]['macro_f1'] * 100\n"
+        "    p_rows.append(r)\n"
+        "display(pd.DataFrame(p_rows).set_index('Model').round(2))\n"
+        "display(Image('indo_emotion_ensemble/figures_team_split/fig_team_per_class_f1.png'))\n"
+        "display(Image('indo_emotion_ensemble/figures_team_split/fig_team_ensemble_confusion_matrix.png'))"
+    ))
+
+    cells.append(new_markdown_cell(
+        "## 4. Replikasi Tabel I Saputri et al. (2018) & Evaluasi Ketahanan 10-Fold Stratified CV (`n = 4.401`)"
+    ))
+
+    cells.append(new_code_cell(
+        "t1_df = pd.DataFrame(res_cv['table1_feature_ablation']).T * 100\n"
         "t1_df.columns = ['Logistic Regression (F1 %)', 'Linear SVM (F1 %)', 'Random Forest (F1 %)']\n"
         "display(t1_df.round(2))\n"
-        "display(Image('indo_emotion_ensemble/figures/fig6_table1_feature_replication.png'))"
-    ))
-
-    cells.append(new_markdown_cell(
-        "## 2. Audit Keragaman Model (*Model Diversity & Error Correlation*)\n"
-        "Syarat utama agar *Ensemble Model* mampu melampaui model tunggal adalah adanya **keragaman prediksi (*disagreement*)** dan **korelasi kesalahan (*error correlation*) yang rendah** antar-model dasar."
-    ))
-
-    cells.append(new_code_cell(
-        "div = res['diversity_diagnostics']\n"
-        "print(f\"Oracle Upper Bound (3 DL Models): {div['oracle_dl_upper_bound']*100:.2f}%\")\n"
-        "print(f\"Oracle Upper Bound (Full Hybrid Pool): {div['oracle_hybrid_upper_bound']*100:.2f}%\\n\")\n\n"
-        "dis_df = pd.DataFrame(div['disagreement_matrix']) * 100\n"
-        "print('=== Pairwise Prediction Disagreement (%) ===')\n"
-        "display(dis_df.round(2))\n\n"
-        "corr_df = pd.DataFrame(div['error_correlation_matrix'])\n"
-        "print('=== Pairwise Error Correlation ===')\n"
-        "display(corr_df.round(3))\n"
+        "display(Image('indo_emotion_ensemble/figures/fig6_table1_feature_replication.png'))\n"
         "display(Image('indo_emotion_ensemble/figures/fig2_model_diversity_and_correlation.png'))"
     ))
 
     cells.append(new_markdown_cell(
-        "## 3. Perbandingan Utama: Paper Baselines vs. Base DL Models vs. Ensemble Strategies"
+        "## 5. Analisis Kualitatif: Studi Kasus Tweet Emosi Implisit yang Diselamatkan oleh Ensemble"
     ))
 
     cells.append(new_code_cell(
-        "rows = []\n"
-        "for k, v in res['models'].items():\n"
-        "    rows.append({\n"
-        "        'Model / Strategy': k,\n"
-        "        'Macro Precision (%)': v['macro_precision'] * 100,\n"
-        "        'Macro Recall (%)': v['macro_recall'] * 100,\n"
-        "        'Macro F1-Score (%)': v['macro_f1'] * 100,\n"
-        "        'Accuracy (%)': v['accuracy'] * 100,\n"
-        "        'Gain vs Saputri 2018 Best (%)': (v['macro_f1'] - 0.6973) * 100,\n"
-        "    })\n"
-        "summary_df = pd.DataFrame(rows).set_index('Model / Strategy')\n"
-        "display(summary_df.round(2))\n"
-        "display(Image('indo_emotion_ensemble/figures/fig1_overall_model_progression.png'))"
-    ))
-
-    cells.append(new_markdown_cell(
-        "## 4. Evaluasi Per Kelas Emosi (`love`, `joy`, `anger`, `sadness`, `fear`) & Confusion Matrix\n"
-        "Membandingkan performa tiap kelas emosi terhadap **Tabel II Saputri et al. (2018)**, khususnya perbaikan pada kelas minoritas **`fear`** (yang di paper asli hanya mencapai 59% F1) dan reduksi kesalahan antara **`anger`** dan **`joy`**."
-    ))
-
-    cells.append(new_code_cell(
-        "classes = ['love', 'joy', 'anger', 'sadness', 'fear']\n"
-        "compare_keys = [\n"
-        "    'Paper_Reference_Saputri2018_LR',\n"
-        "    '0c_Logistic_Regression_Paper',\n"
-        "    '1_Simple_NN',\n"
-        "    '2_Deep_NN',\n"
-        "    '3_Encoder_Model',\n"
-        "    '4f_Ensemble_Weighted_Soft_Voting',\n"
-        "    '4g_Ensemble_Context_Stacking_Proposed'\n"
-        "]\n"
-        "per_cls_rows = []\n"
-        "for k in compare_keys:\n"
-        "    row = {'Model': k}\n"
-        "    for c in classes:\n"
-        "        row[f'{c.upper()} F1 (%)'] = res['models'][k]['per_class'][c]['f1'] * 100\n"
-        "    row['MACRO F1 (%)'] = res['models'][k]['macro_f1'] * 100\n"
-        "    per_cls_rows.append(row)\n"
-        "display(pd.DataFrame(per_cls_rows).set_index('Model').round(2))\n"
-        "display(Image('indo_emotion_ensemble/figures/fig3_per_class_f1_comparison.png'))\n"
-        "display(Image('indo_emotion_ensemble/figures/fig4_confusion_matrix_comparison.png'))"
-    ))
-
-    cells.append(new_markdown_cell(
-        "## 5. Studi Ablasi Kombinasi Ensemble (*Leave-One-Out*) & Bobot Optimal Model"
-    ))
-
-    cells.append(new_code_cell(
-        "ab_rows = []\n"
-        "for k, v in res['subset_ablation'].items():\n"
-        "    ab_rows.append({\n"
-        "        'Ensemble Subset Configuration': k,\n"
-        "        'Macro F1 (%)': v['macro_f1'] * 100,\n"
-        "        'Accuracy (%)': v['accuracy'] * 100,\n"
-        "        'ROC-AUC OvR': v.get('roc_auc_ovr', 0.0),\n"
-        "    })\n"
-        "display(pd.DataFrame(ab_rows).set_index('Ensemble Subset Configuration').round(3))\n"
-        "print('Learned Optimal Ensemble Weights:', json.dumps(res['ensemble_details']['mean_learned_weights'], indent=2))\n"
-        "display(Image('indo_emotion_ensemble/figures/fig5_ensemble_subset_ablation_and_weights.png'))"
-    ))
-
-    cells.append(new_markdown_cell(
-        "## 6. Analisis Kualitatif: Studi Kasus Tweet yang Diselamatkan oleh Ensemble"
-    ))
-
-    cells.append(new_code_cell(
-        "cs_df = pd.DataFrame(res['case_studies'])\n"
+        "cs_df = pd.DataFrame(res_cv['case_studies'])\n"
         "display(cs_df[['tweet_id', 'true_emotion', 'SimpleNN_pred', 'DeepNN_pred', 'Encoder_pred', 'Ensemble_pred', 'Ensemble_confidence', 'tweet']].head(10))"
     ))
 
