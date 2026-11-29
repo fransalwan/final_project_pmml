@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://datascienceuibk.github.io/RETECO/sitemap.xml

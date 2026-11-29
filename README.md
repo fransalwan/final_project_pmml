@@ -1,122 +1,144 @@
-# TempConv-GatedRanker: Reasoning-Oriented Retrieval with Temporal & Conversational Context (RETECO)
+# Model Deep Learning untuk Klasifikasi Emosi Teks Bahasa Indonesia di Twitter
+### Fokus Eksperimen: *Heterogeneous Deep Learning Ensemble & Context-Aware Meta-Stacking*
 
-**Final Project — Machine Learning & Deep Learning (PMML)**  
-**Benchmark:** SemEval-2027 Task 1 — RETECO (`DataScience-UIBK/RETECO-SemEval2027`, v1.1 Release)
+**Mata Kuliah:** Pembelajaran Mesin Mendalam Lanjut (`MIK226419`)  
+**Dosen Pengampu:** Yunita Sari, S.Kom., M.Sc., Ph.D.  
+**Program Studi:** Magister Kecerdasan Artifisial, Departemen Ilmu Komputer dan Elektronika, FMIPA — Universitas Gadjah Mada (2026)
 
----
-
-## 📌 Project Overview
-
-Standard Information Retrieval (IR) rankers—such as lexical Okapi BM25 and single-vector dense bi-encoders—struggle when document relevance requires reasoning over **temporal constraints** (when evidence applies across evolving timelines or software versions) or **multi-turn conversational discourse** (resolving coreferences, ellipsis, and topic drift across dialogue turns).
-
-In this project, we propose **`TempConv-GatedRanker`**, an end-to-end two-stage hybrid retrieval and **Three-Stream Gated Neural Reranking** framework implemented in **TensorFlow / Keras** for **RETECO (SemEval-2027 Task 1)** across both tracks:
-- **Track 1 — Temporal Grounded Retrieval (TEMPO):** `iota`, `quant`, `workplace`
-- **Track 2 — Conversational Grounded Retrieval (RECOR):** `drones`, `law`, `politics`
-
-![Proposed TempConv-GatedRanker Architecture](experiment_outputs/figures/fig0_architecture_diagram.png)
+**Tim Penyusun:**
+- **Frans Alwan Purba** (`25/563545/PPA/07116`)
+- **Rafel Romero Hirawanto** (`25/573260/PPA/07216`)
+- **Sidikara Hakim** (`25/573720/PPA/07221`)
+- **Muhammad Fikry Rizal** (`25/573936/PPA/07229`)
 
 ---
 
-## 🚀 Key Contributions
+## 📌 Gambaran Umum & Objektif Penelitian
 
-1. **Stage-1 Temporal-Anchor & Exponential Turn-Decay Query Distillation:**
-   - **Track 1 (TEMPO):** Amplifies explicit four-digit chronological anchors ($1800\text{--}2029$), software version identifiers (`v1.0`, `2.0`), and decomposed reasoning steps.
-   - **Track 2 (RECOR):** Applies recency-weighted step-decay truncation ($L(\Delta t) \in \{35, 20, 0\}$ words) to prior system answers while preserving the chain of prior user questions, preventing multi-turn conversational topic drift in deeper turns (`T3–T5+`).
-2. **Stage-2 Three-Stream Gated Neural Reranker (TensorFlow/Keras):**
-   - **Stream 1 (Residual Dense Semantic Bi-Encoder):** Shared-weight two-layer `GELU` + `LayerNormalization` + `Dropout(0.15)` residual encoder over 64D latent semantic SVD projections with a 129D late-interaction vector ($[\tilde{\mathbf{u}} \odot \tilde{\mathbf{v}}; |\tilde{\mathbf{u}} - \tilde{\mathbf{v}}|; \cos(\tilde{\mathbf{u}}, \tilde{\mathbf{v}})]$).
-   - **Stream 2 (Temporal & Conversational Structural Alignment Network):** Processes 14 domain-standardized features capturing lexical overlap, exact year/version matching, exponential year proximity, temporal signal word density, and conversational turn depth.
-   - **Stream 3 (Lexical Anchor Skip Stream & Softmax Contextual Gate):** Dynamically weights the three streams per query-passage pair via a learnable Softmax gating network $\boldsymbol{\alpha}(q, d) = [\alpha_{\text{lex}}, \alpha_{\text{sem}}, \alpha_{\text{temp}}]^\top$.
-3. **Hard-Negative Pairwise Margin Learning & Bayesian Sample-Size Shrinkage:**
-   - Trained end-to-end with a composite **Pairwise Margin Ranking + Binary Cross-Entropy Loss** using top-15 BM25 **Hard Negatives** and regularized at inference with **Bayesian Sample-Size Adaptive Prior Shrinkage** ($\gamma_d = \beta \frac{N_{\text{train}, d}}{N_{\text{train}, d} + \tau}$) to prevent overfitting in low-resource domains.
+Klasifikasi emosi pada unggahan pendek berbahasa Indonesia di platform X/Twitter menghadapi tiga tantangan utama:
+1. **Emosi Implisit & Bahasa Informal:** Banyak tweet mengekspresikan emosi tanpa kata emosi eksplisit—melainkan melalui penggunaan **HURUF KAPITAL (`ALL CAPS`)**, tanda seru berulang (`...!!!`), pemanjangan huruf, singkatan gaul, serta sarkasme.
+2. **Ketidakseimbangan Kelas (*Class Imbalance*):** Pada dataset acuan **Saputri et al. (IALP 2018)**, kelas minoritas `takut (fear)` dan `cinta (love)` jauh lebih sedikit dibanding `marah (anger)`, `senang (happy)`, dan `sedih (sadness)`—menyebabkan F1 kelas `fear` pada paper acuan hanya mencapai **59,00%** (*recall* 53%).
+3. **Kegagalan *Homogeneous Tree Ensemble* di Paper Acuan:** Satu-satunya metode *ensemble* pada Saputri et al. (2018) adalah **Random Forest**, yang justru memperoleh Macro F1 lebih rendah (**63,06%**) dibanding model linear tunggal **Logistic Regression** (**69,73%**) akibat fitur teks berdimensi tinggi dan *sparse*.
 
----
+Repositori ini mengimplementasikan dan mengevaluasi arsitektur **Deep Learning** serta **Heterogeneous Deep Learning Ensemble (`Context-Aware Meta-Stacking`)** dengan menyelaraskan seluruh kelompok fitur dari paper acuan secara *apple-to-apple* untuk menjawab empat rumusan masalah (`RQ1`–`RQ4`).
 
-## 📊 Summary of Experimental Results
-
-Evaluated across **6 official RETECO domains** (**131,544 corpus passages**, **665 train/dev queries**, and **778 auxiliary step/conversation annotations**):
-
-![Overall Performance Comparison](experiment_outputs/figures/fig1_overall_comparison.png)
-
-### Track 1: Temporal Grounded Retrieval (TEMPO — Macro-Averaged across `iota`, `quant`, `workplace`)
-
-| Model / Variant | Train nDCG@10 | Dev nDCG@10 | Dev MRR@10 | Dev Recall@10 | Dev TC@10 | Dev TP@10 | Dev TR@10 | Dev NDCG\|FC@10 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1. Official BM25 (Base Whole Query)** | 0.0665 | 0.1345 | 0.2298 | 0.1120 | 0.2037 | 0.0672 | 0.0364 | 0.1975 |
-| **2. Official BM25 (+Steps / Temporal)** | 0.0846 | 0.1411 | 0.2357 | 0.1271 | 0.2284 | 0.0697 | 0.0394 | 0.2083 |
-| **3. Dense Semantic Bi-Encoder (SVD-64D)** | 0.2370 | **0.4088** | **0.5056** | **0.4160** | **0.4912** | **0.1817** | **0.1178** | **0.7474** |
-| **4. Ablation: w/o Bayesian Adaptive Prior** | **0.2862** | 0.2637 | 0.3359 | 0.3660 | 0.4788 | 0.1193 | 0.0976 | 0.4705 |
-| **5. Ablation: w/o Hard-Negative Mining** | 0.1871 | 0.2898 | 0.3218 | 0.4099 | 0.4727 | 0.1351 | 0.1147 | 0.4834 |
-| **6. Ablation: w/o Temporal/Conv Feats** | 0.1986 | 0.2915 | 0.3258 | 0.4099 | 0.4727 | 0.1358 | 0.1147 | 0.4823 |
-| **7. Ablation: w/o Contextual Gate** | 0.2081 | 0.3131 | 0.3583 | 0.4160 | 0.4912 | 0.1449 | 0.1178 | 0.5624 |
-| **8. Proposed `TempConv-GatedRanker` (Ours)** | 0.2260 | **0.3120** | **0.3581** | **0.4160** | **0.4912** | **0.1442** | **0.1178** | **0.5592** |
-| *Relative Gain of Ours vs. Official BM25 Base* | *+239.8%* | *+132.0%* | *+55.8%* | *+271.4%* | *+141.1%* | *+114.6%* | *+223.6%* | *+183.1%* |
-
-### Track 2: Conversational Grounded Retrieval (RECOR — Macro-Averaged across `drones`, `law`, `politics`)
-
-| Model / Variant | Train nDCG@10 | Train MRR@10 | Dev nDCG@10 | Dev MRR@10 | Dev MAP@10 | Dev Recall@10 | Dev Recall@100 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1. Official BM25 (Base Current Turn)** | 0.1214 | 0.1297 | 0.0918 | 0.0812 | 0.0532 | 0.1693 | 0.4832 |
-| **2. Official BM25 (+Full Conv History)** | 0.2892 | 0.3132 | 0.2588 | 0.2746 | 0.1868 | 0.3705 | 0.7205 |
-| **3. Dense Semantic Bi-Encoder (SVD-64D)** | 0.3495 | 0.3669 | 0.2762 | 0.2847 | 0.1898 | 0.4194 | 0.7212 |
-| **4. Ablation: w/o Temporal & Turn Feats** | 0.4750 | 0.5080 | 0.2878 | 0.2790 | 0.1969 | 0.4499 | 0.7212 |
-| **5. Ablation: w/o Bayesian Adaptive Prior** | 0.5591 | 0.6083 | 0.3128 | 0.3287 | 0.2214 | 0.4522 | 0.7212 |
-| **6. Ablation: w/o Hard-Negative Mining** | 0.3813 | 0.3852 | 0.3164 | 0.3364 | 0.2250 | 0.4621 | 0.7212 |
-| **7. Ablation: w/o Contextual Gate** | 0.6197 | 0.6582 | 0.3428 | 0.3644 | 0.2487 | **0.4785** | 0.7212 |
-| **8. Proposed `TempConv-GatedRanker` (Ours)** | **0.6967** | **0.7453** | **0.3494** | **0.3854** | **0.2571** | 0.4735 | **0.7212** |
-| *Relative Gain of Ours vs. BM25 (+History)* | *+140.9%* | *+138.0%* | *+35.0%* | *+40.3%* | *+37.6%* | *+27.8%* | *+0.1%* |
-| *Relative Gain of Ours vs. Dense Bi-Encoder* | *+99.3%* | *+103.1%* | *+26.5%* | *+35.4%* | *+35.5%* | *+12.9%* | *0.0%* |
+![Arsitektur Deep Learning Ensemble Method](indo_emotion_ensemble/figures_team_split/fig_team_ensemble_architecture.png)
 
 ---
 
-## 📁 Repository Deliverables & Structure
+## 📊 Dataset & Penyelarasan Fitur (Saputri et al., 2018)
+
+- **Sumber Dataset:** [`meisaputri21/Indonesian-Twitter-Emotion-Dataset`](https://github.com/meisaputri21/Indonesian-Twitter-Emotion-Dataset) & split resmi IndoNLU EmoT (`Dataset.xlsx`).
+- **Total Sampel Valid:** **4.401 tweet** dalam 5 kelas emosi dasar Shaver (*Cohen's Kappa* = `0,917`):
+  - **Split Utama Tim (`Dataset.xlsx` / IndoNLU):** `Train = 3.521` (80%) | `Valid = 440` (10%) | `Test = 440` (10%)
+  - **Validasi Ketahanan:** `10-Fold Stratified Cross-Validation` (`seed = 42`, mengikuti protokol evaluasi asli Saputri et al., 2018).
+- **Kelompok Fitur Terstandarisasi:**
+  1. **Basic Features:** *Shaver Indonesian Emotion Words List (`EW`)*, *Bag-of-Words (`BoW`)* berbasis *stemming*, serta proyeksi semantik *Word2Vec (`WV`)* dan *FastText Subword (`FT`)*.
+  2. **Lexicon Features:** *InSet Sentiment Lexicon* resmi Koto (2017) (`3.609` kata positif & `6.609` kata negatif), *Vania's Lexicon*, dan kamus emotikon (`emoticon_dict.json`).
+  3. **Additional Features:** Fitur *Orthographic* (dihitung dari teks mentah sebelum *lowercasing*: rasio huruf kapital, kata *ALL-CAPS*, tanda `!` dan `?`, pemanjangan huruf, panjang teks) serta *POS Tag* (kata sifat & negasi).
+
+---
+
+## 🏆 Ringkasan Hasil Eksperimen
+
+![Perbandingan Base Models vs Variasi Ensemble pada Test Set](indo_emotion_ensemble/figures_team_split/fig_team_ensemble_comparison.png)
+
+### 1. Perbandingan Model Dasar vs. Strategi Ensemble (`Test Set n=440` & `10-Fold CV n=4.401`)
+
+| Kategori | Model / Strategi Ensemble | Test Acc (`n=440`) | Test Macro P | Test Macro R | **Test Macro F1** | ROC-AUC / LogLoss | **10-Fold CV F1** |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Paper Ref (2018)** | Logistic Regression *(Saputri et al., 2018)* | — | — | — | — | — | **69,73%** |
+| **Paper Ref / Repro** | Random Forest *(Homogeneous Tree Ensemble)* | 61,82% | 62,81% | 63,38% | **62,20%** | 0,845 / 1,075 | **64,16%** *(Ref: 63,06%)* |
+| **Base DL (Tim)** | Bi-LSTM *(Frozen IndoBERT — Bab IV.A)* | 67,27% | 69,00% | 67,00% | **67,20%** | — | — |
+| **Base DL Pool** | Bi-LSTM *(Sequence DL)* | 64,55% | 65,85% | 65,22% | **65,49%** | 0,873 / 0,962 | — |
+| **Base DL Pool** | Deep Residual NN *(3-Block + Highway)* | 67,05% | 68,01% | 68,05% | **67,87%** | 0,893 / 0,891 | **68,48%** |
+| **Base DL Pool** | Encoder Model *(4-Head Self-Attention + Gate)* | 68,64% | 69,44% | 69,36% | **69,31%** | 0,903 / 0,851 | **70,03%** |
+| **Base DL Pool** | Simple NN *(Shallow 1-Layer MLP)* | 70,23% | 71,48% | 70,89% | **70,99%** | 0,909 / 0,822 | **71,74%** |
+| **Ensemble 1** | Hard Voting *(Majority Vote)* | 68,64% | 69,53% | 69,50% | **69,35%** | 0,903 / 1,621 | **72,43%** |
+| **Ensemble 2** | Soft Voting *(Equal Probability Average)* | 68,41% | 69,12% | 69,17% | **68,99%** | 0,906 / 0,846 | **71,26%** |
+| **Ensemble 3** | Optimized Weighted Soft Voting *(Simplex)* | 69,55% | 70,15% | 70,02% | **69,95%** | 0,907 / 0,835 | **72,56%** |
+| **Ensemble 4** | Hybrid Soft / Temp-Scaled Voting | 70,00% | 71,03% | 70,36% | **70,59%** | 0,909 / 0,832 | **72,80%** *(+3,07%)* |
+| **Proposed** | **Context-Aware Meta-Stacking Ensemble** | **70,45%** | **71,51%** | **70,73%** | **71,00%** | **0,910 / 0,821** | **72,66%** *(+2,93%)* |
+
+### 2. Evaluasi Per Kelas Emosi (`Test Set n=440`)
+
+| Kelas Emosi (`Support`) | Saputri et al. (2018) F1 | Bi-LSTM (Bab IV.A) F1 | Simple NN F1 | Encoder Model F1 | **Proposed Meta-Stacking (P / R / F1)** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Cinta / Love** (`n=64`) | 69,00% | 78,00% | 78,20% | 74,07% | 72,7% / 75,0% / **73,85%** |
+| **Takut / Fear** (`n=65`) | 59,00% | 61,00% | 76,03% | 74,19% | 82,5% / 72,3% / **77,05%** *(+18,05% vs Paper)* |
+| **Sedih / Sadness** (`n=100`) | 80,00% | 54,00% | 59,69% | 57,71% | 60,8% / 59,0% / **59,90%** *(+5,90% vs Bi-LSTM)* |
+| **Senang / Happy** (`n=101`) | 69,00% | 70,00% | 67,00% | 67,35% | 69,4% / 67,3% / **68,34%** |
+| **Marah / Anger** (`n=110`) | 70,00% | 73,00% | 74,04% | 73,21% | 72,1% / 80,0% / **75,86%** *(+5,86% vs Paper)* |
+
+---
+
+## 🤝 Protokol Standarisasi Matriks Probabilitas (Untuk Integrasi Pool Tim)
+
+Agar model tambahan anggota tim (seperti *Fine-Tuned* `IndoBERTweet`, `IndoBERT`, dan `XLM-R`) dapat digabungkan ke dalam **Soft Voting** maupun **Context-Aware Meta-Stacking** tanpa *misalignment* atau *data leakage*:
+
+1. **Urutan Kelas Kolom Matriks `(N, 5)` (`float32`, jumlah baris = `1.0`):**
+   - `["anger", "fear", "happy", "love", "sadness"]` (`0: anger`, `1: fear`, `2: happy`, `3: love`, `4: sadness`).
+2. **Skema 1 — Split Resmi IndoNLU (`Train 3.521 / Valid 440 / Test 440`):**
+   - Ekspor pasangan `prob_val_<model>.npy` berukuran `(440, 5)` (urutan `valid_preprocess.csv`) dan `prob_test_<model>.npy` berukuran `(440, 5)` (urutan `test_preprocess.csv`).
+3. **Skema 2 — 10-Fold Stratified Cross-Validation (`4.401` Sampel):**
+   - Gunakan urutan baris asli `indo_emotion_ensemble/data/Twitter_Emotion_Dataset.csv` setelah `.dropna(subset=['label', 'tweet']).reset_index(drop=True)` (identik dengan sheet `Original` pada `Dataset.xlsx` dan `indo_emotion_ensemble/oof_predictions/fold_split_manifest_10fold.csv` — **jangan** menggunakan urutan `concat(train+valid+test)` IndoNLU).
+   - Gunakan `StratifiedKFold(n_splits=10, shuffle=True, random_state=42)`, dengan *early stopping* dilakukan pada *inner split* `10%` dari `train_idx` (atau *fixed epoch*) agar bebas bias pada prediksi OOF.
+
+---
+
+## 📁 Struktur Repositori
 
 ```text
-├── RETECO_Improved_Deep_Learning_Notebook.ipynb  # Complete executed Jupyter Notebook (EDA, Architecture, Training, Ablations, Analysis)
-├── RETECO_Journal_Paper.pdf                      # Publication-grade two-column IEEE/ACM-style Research Paper (PDF)
-├── RETECO_Journal_Paper.md                       # Full Markdown source of the Research Paper
-├── RETECO_Journal_Paper.tex                      # LaTeX source of the Research Paper
-├── RETECO_Poster.pdf                             # High-resolution Academic Research Poster (PDF)
-├── RETECO_Poster.png                             # High-resolution Academic Research Poster (PNG preview)
-├── RETECO_Poster.html                            # HTML/CSS layout source for the Research Poster
-├── run_experiments.py                            # End-to-end training & evaluation pipeline across all 6 RETECO domains
-├── generate_figures.py                           # Script to generate all 7 publication-quality figures (300 DPI)
-├── build_notebook.py                             # Script to build & execute the complete Jupyter Notebook
-├── build_pdf_deliverables.py                     # Script to compile the PDF journal paper and academic poster
-├── experiment_outputs/
-│   ├── experimental_results.json                 # Complete metrics log (all models, ablations, domains, and turn buckets)
-│   └── figures/                                  # Generated diagnostic & comparison plots (fig0 - fig6)
-├── RETECO/                                       # Official RETECO SemEval-2027 starter kit & evaluation metrics (ir_metrics.py, scorer.py)
-└── reteco_data/                                  # Official RETECO v1.1 train/dev splits, qrels, steps, and benchmarks
+├── 18_11_2026_Report Deep Learning - Proposal.docx            # Laporan Proposal Tim (BAB I - III & Referensi)
+├── 18_11_2026_Report Deep Learning - Final Results.docx       # Laporan Hasil Akhir Tim (BAB IV - V)
+├── Presentasi_Final_Project_Deep_Learning_Ensemble.pptx       # Slide Presentasi Final Project (12 Slide 16:9 + Speaker Notes)
+├── 18_11_2026_Laporan_Eksperimen_Ensemble_Indonesian_Twitter_Emotion.pdf  # Laporan Teknis Mandiri Eksperimen Ensemble
+├── 18_11_2026Ensemble_Model_Indonesian_Twitter_Emotion.ipynb  # Jupyter Notebook Eksperimen Ensemble (Executed)
+├── 18_11_2026_Final Project Scripts.ipynb                     # Notebook Eksperimen Bi-LSTM (Frozen IndoBERT)
+├── Dataset.xlsx                                               # Dataset Resmi (Sheet: Original, Train, Valid, Test)
+├── emoticon_dict.json                                         # Kamus Pemetaan Emotikon
+├── Journal - Emotion_Classification_on_Indonesian_Twitter_Dataset.pdf # Paper Acuan (Saputri et al., IALP 2018)
+└── indo_emotion_ensemble/
+    ├── features_saputri2018.py                                # Modul ekstraksi fitur identik Saputri et al. (2018)
+    ├── run_team_split_ensemble.py                             # Pipeline eksperimen pada split resmi (3521/440/440)
+    ├── run_ensemble_experiments.py                            # Pipeline eksperimen 10-Fold Stratified CV (n=4401)
+    ├── generate_ensemble_figures.py                           # Generator grafik evaluasi 10-Fold CV (300 DPI)
+    ├── generate_team_curves_and_arch.py                       # Generator diagram arsitektur & kurva training/validasi
+    ├── update_docx_reports.py                                 # Skrip pembaruan otomatis laporan Proposal & Final Results
+    ├── build_presentation_pptx.py                             # Skrip generator slide presentasi PowerPoint (.pptx)
+    ├── data/                                                  # CSV dataset, kamus_singkatan.csv, & leksikon InSet
+    ├── oof_predictions/                                       # Manifest 10-fold & matriks probabilitas OOF (.npy & .csv)
+    ├── outputs/ & outputs_team_split/                         # Log metrik lengkap dalam format JSON
+    └── figures/ & figures_team_split/                         # Seluruh visualisasi beresolusi tinggi (300 DPI)
 ```
 
 ---
 
-## ⚙️ Reproducing the Experiments
+## ⚙️ Cara Menjalankan Ulang Eksperimen
 
-### 1. Install Dependencies
 ```bash
-pip install numpy pandas scikit-learn tensorflow matplotlib seaborn jupyter nbformat nbclient
-```
+# 1. Instalasi dependensi
+pip install numpy pandas scipy scikit-learn tensorflow matplotlib openpyxl python-docx python-pptx jupyter nbformat nbclient
 
-### 2. Download Raw Passage Corpora (`documents.jsonl`)
-All query splits, relevance judgments (`qrels`), step decompositions, and multi-turn conversation benchmarks are included in `reteco_data/`. Because the 6 raw passage corpus files (`reteco_data/**/documents.jsonl`, ~207 MB total) exceed standard Git file size limits, download them first using the official RETECO starter kit downloader:
-```bash
-python RETECO/starter_kit/download_raw.py --output-dir reteco_data
-```
+# 2. Menjalankan eksperimen pada Split Utama Tim (Train 3521 / Valid 440 / Test 440)
+python indo_emotion_ensemble/run_team_split_ensemble.py
 
-### 3. Run the Full Experimental Pipeline & Generate Figures
-```bash
-# Train and evaluate all baselines, ablations, and TempConv-GatedRanker across all 6 domains
-python run_experiments.py
+# 3. Menjalankan eksperimen penuh 10-Fold Stratified Cross-Validation (4401 sampel)
+python indo_emotion_ensemble/run_ensemble_experiments.py
 
-# Regenerate all 7 diagnostic figures in experiment_outputs/figures/
-python generate_figures.py
+# 4. Men-generate ulang seluruh visualisasi, laporan PDF, dan slide PPTX
+python indo_emotion_ensemble/generate_team_curves_and_arch.py
+python indo_emotion_ensemble/generate_ensemble_figures.py
+python indo_emotion_ensemble/build_presentation_pptx.py
 ```
 
 ---
 
-## 📜 Citation & References
+## 📚 Referensi Utama
 
-- **RETECO Shared Task:** Abdallah, A., Ali, M., Piryani, B., & Jatowt, A. (2026). *RETECO: Reasoning-Oriented Retrieval with Temporal and Conversational Context (SemEval-2027 Task 1)*. University of Innsbruck.
-- **TEMPO Benchmark:** Abdallah, A., Piryani, B., Wallat, J., Ali, M., & Jatowt, A. (2026). *TEMPO: Temporally Grounded Reasoning-Intensive Retrieval*. `arXiv:2602.07258`.
-- **RECOR Benchmark:** Ali, M., Abdallah, A., Piryani, B., & Jatowt, A. (2026). *RECOR: Reasoning-Intensive Conversational Information Retrieval*. `arXiv:2603.00823`.
+- Saputri, M. S., Mahendra, R., & Adriani, M. (2018). *Emotion Classification on Indonesian Twitter Dataset*. Proceedings of the 2018 International Conference on Asian Language Processing (IALP), pp. 90–95.
+- Koto, F. (2017). *InSet Lexicon: Evaluation of a Word List for Indonesian Sentiment Analysis in Microblogs*. IALP 2017, pp. 391–394.
+- Koto, F., Lau, J. H., & Baldwin, T. (2021). *IndoBERTweet: A Pretrained Language Model for Indonesian Twitter with Effective Domain-Specific Vocabulary Initialization*. EMNLP 2021, pp. 10660–10668.
+- Dietterich, T. G. (2000). *Ensemble Methods in Machine Learning*. Multiple Classifier Systems (MCS 2000), LNCS 1857, pp. 1–15.
+- Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). *On Calibration of Modern Neural Networks*. ICML 2017, pp. 1321–1330.
+- Wolpert, D. H. (1992). *Stacked Generalization*. Neural Networks, 5(2), pp. 241–259.
