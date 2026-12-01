@@ -192,6 +192,8 @@ def insert_table_before(doc, anchor_p, headers, rows_data, col_widths_cm, highli
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
     set_table_borders(table)
+    for j, w_cm in enumerate(col_widths_cm):
+        table.columns[j].width = Cm(w_cm)
 
     trPr_hdr = table.rows[0]._tr.get_or_add_trPr()
     trPr_hdr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
