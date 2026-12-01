@@ -22,6 +22,7 @@ from reportlab.platypus import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RES_TEAM_PATH = os.path.join(BASE_DIR, "outputs_team_split", "team_split_results.json")
 RES_CV_PATH = os.path.join(BASE_DIR, "outputs", "ensemble_experimental_results.json")
+RES_CV6_PATH = os.path.join(BASE_DIR, "outputs", "ensemble_results_with_indobertweet.json")
 FIG_TEAM_DIR = os.path.join(BASE_DIR, "figures_team_split")
 FIG_CV_DIR = os.path.join(BASE_DIR, "figures")
 PDF_OUT = os.path.join(os.path.dirname(BASE_DIR), "18_11_2026_Laporan_Eksperimen_Ensemble_Indonesian_Twitter_Emotion.pdf")
@@ -41,9 +42,12 @@ def build_report():
         res_team = json.load(f)
     with open(RES_CV_PATH, "r", encoding="utf-8") as f:
         res_cv = json.load(f)
+    with open(RES_CV6_PATH, "r", encoding="utf-8") as f:
+        res_cv6 = json.load(f)
 
     mt = res_team["models_test"]
     mcv = res_cv["models"]
+    mcv6 = res_cv6["models"]
 
     doc = SimpleDocTemplate(
         PDF_OUT,
@@ -252,12 +256,19 @@ def build_report():
         story.append(Spacer(1, 4))
 
     story.append(Paragraph(
-        f"Sebagai pelengkap protokol asli Saputri et al. (2018), pada evaluasi <b>10-Fold Stratified Cross-Validation (n = 4.401)</b> "
-        f"tanpa Transformer pralatih, <i>Ensemble Method</i> aliran fitur paper meraih <b>72.80% Macro F1</b> (<i>Hybrid Soft Voting</i>) "
-        f"dan <b>{mcv['4g_Ensemble_Context_Stacking_Proposed']['macro_f1']*100:.2f}% Macro F1</b> (<i>Context-Aware Meta-Stacking</i>), "
-        f"konsisten melampaui baseline paper (69.73%).",
+        f"Pada evaluasi <b>10-Fold Stratified Cross-Validation (n = 4.401)</b>, tanpa Transformer pralatih, <i>Ensemble Method</i> "
+        f"aliran fitur Saputri meraih <b>72.80% Macro F1</b> (<i>Hybrid Soft Voting</i>) dan <b>{mcv['4g_Ensemble_Context_Stacking_Proposed']['macro_f1']*100:.2f}%</b> "
+        f"(<i>Context Stacking</i>). Ketika diperluas menjadi pool <b>6 Model (+IndoBERTweet OOF)</b>, performa menembus "
+        f"<b>{mcv6['4g_Ensemble_Context_Stacking_Proposed']['macro_f1']*100:.2f}% Macro F1</b> (<b>{mcv6['4h_Ensemble_Caruana_Context_Stacking_6Model']['macro_f1']*100:.2f}%</b> "
+        f"pada <i>Caruana Selection</i>) dan menurunkan <b>Log-Loss sebesar 24.2%</b> dari <b>{mcv6['5_IndoBERTweet']['log_loss']:.4f}</b> "
+        f"(<i>IndoBERTweet</i> tunggal) menjadi <b>{mcv6['4g_Ensemble_Context_Stacking_Proposed']['log_loss']:.4f}</b> "
+        f"serta menaikkan <b>ROC-AUC</b> dari <b>{mcv6['5_IndoBERTweet']['roc_auc_ovr']:.4f}</b> menjadi <b>{mcv6['4g_Ensemble_Context_Stacking_Proposed']['roc_auc_ovr']:.4f}</b>.",
         body_style
     ))
+    fig7_p = os.path.join(FIG_CV_DIR, "fig7_ensemble_5model_vs_6model.png")
+    if os.path.exists(fig7_p):
+        story.append(RLImage(fig7_p, width=16.8 * cm, height=7.6 * cm))
+        story.append(Spacer(1, 4))
     if os.path.exists(fig6_p):
         story.append(RLImage(fig6_p, width=16.8 * cm, height=6.8 * cm))
 

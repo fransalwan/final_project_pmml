@@ -41,7 +41,9 @@ def build_notebook():
         "with open('indo_emotion_ensemble/outputs_team_split/team_split_results.json', 'r', encoding='utf-8') as f:\n"
         "    res_team = json.load(f)\n"
         "with open('indo_emotion_ensemble/outputs/ensemble_experimental_results.json', 'r', encoding='utf-8') as f:\n"
-        "    res_cv = json.load(f)\n\n"
+        "    res_cv = json.load(f)\n"
+        "with open('indo_emotion_ensemble/outputs/ensemble_results_with_indobertweet.json', 'r', encoding='utf-8') as f:\n"
+        "    res_cv6 = json.load(f)\n\n"
         "npy_files = sorted(glob.glob('indo_emotion_ensemble/indobertweet_probs/*.npy'))\n"
         "print(f'Total IndoBERTweet .npy matrices verified: {len(npy_files)}')\n"
         "print('Split Info (IndoNLU / Dataset.xlsx):', json.dumps(res_team['split_info'], indent=2))"
@@ -104,15 +106,36 @@ def build_notebook():
     ))
 
     cells.append(new_markdown_cell(
-        "## 4. Replikasi Tabel I Saputri et al. (2018) & Evaluasi Ketahanan 10-Fold Stratified CV (`n = 4.401`)"
+        "## 4. Replikasi Tabel I Saputri et al. (2018) & Validasi 10-Fold CV: 5-Model vs 6-Model (`+IndoBERTweet`, `n = 4.401`)"
     ))
 
     cells.append(new_code_cell(
         "t1_df = pd.DataFrame(res_cv['table1_feature_ablation']).T * 100\n"
         "t1_df.columns = ['Logistic Regression (F1 %)', 'Linear SVM (F1 %)', 'Random Forest (F1 %)']\n"
-        "display(t1_df.round(2))\n"
-        "display(Image('indo_emotion_ensemble/figures/fig6_table1_feature_replication.png'))\n"
-        "display(Image('indo_emotion_ensemble/figures/fig2_model_diversity_and_correlation.png'))"
+        "display(t1_df.round(2))\n\n"
+        "comp_keys = [\n"
+        "    '5_IndoBERTweet', '4a_Ensemble_Hard_Voting', '4c_Ensemble_Soft_Voting_All',\n"
+        "    '4d_Ensemble_Rank_Averaging', '4e_Ensemble_Temp_Scaled_Voting',\n"
+        "    '4f_Ensemble_Weighted_Soft_Voting', '4g_Ensemble_Context_Stacking_Proposed',\n"
+        "    '4h_Ensemble_Caruana_Context_Stacking_6Model'\n"
+        "]\n"
+        "cv_rows = []\n"
+        "for k in comp_keys:\n"
+        "    v5 = res_cv['models'].get(k)\n"
+        "    v6 = res_cv6['models'][k]\n"
+        "    cv_rows.append({\n"
+        "        'Strategy (10-Fold CV)': k,\n"
+        "        '5-Model F1 (%)': v5['macro_f1'] * 100 if v5 else np.nan,\n"
+        "        '6-Model F1 (%)': v6['macro_f1'] * 100,\n"
+        "        '6-Model Acc (%)': v6['accuracy'] * 100,\n"
+        "        '6-Model ROC-AUC': v6.get('roc_auc_ovr', 0.0),\n"
+        "        '6-Model Log-Loss': v6.get('log_loss', 0.0),\n"
+        "    })\n"
+        "display(pd.DataFrame(cv_rows).set_index('Strategy (10-Fold CV)').round(4))\n"
+        "display(Image('indo_emotion_ensemble/figures/fig7_ensemble_5model_vs_6model.png'))\n"
+        "display(Image('indo_emotion_ensemble/figures/fig8_confusion_5model_vs_6model.png'))\n"
+        "display(Image('indo_emotion_ensemble/figures/fig9_learned_weights_6model.png'))\n"
+        "display(Image('indo_emotion_ensemble/figures/fig6_table1_feature_replication.png'))"
     ))
 
     cells.append(new_markdown_cell(

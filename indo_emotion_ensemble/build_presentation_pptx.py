@@ -23,6 +23,7 @@ ROOT_DIR = os.path.dirname(BASE_DIR)
 
 RES_TEAM_PATH = os.path.join(BASE_DIR, "outputs_team_split", "team_split_results.json")
 RES_CV_PATH = os.path.join(BASE_DIR, "outputs", "ensemble_experimental_results.json")
+RES_CV6_PATH = os.path.join(BASE_DIR, "outputs", "ensemble_results_with_indobertweet.json")
 FIG_TEAM = os.path.join(BASE_DIR, "figures_team_split")
 FIG_CV = os.path.join(BASE_DIR, "figures")
 UGM_LOGO = r"C:\Users\Admin\.gemini\antigravity\brain\a468c627-e7e6-4d5b-9ae4-d2d58c731e53\scratch\docx_imgs\ugm_logo_transparent.png"
@@ -197,9 +198,12 @@ def build_presentation():
         res_team = json.load(f)
     with open(RES_CV_PATH, "r", encoding="utf-8") as f:
         res_cv = json.load(f)
+    with open(RES_CV6_PATH, "r", encoding="utf-8") as f:
+        res_cv6 = json.load(f)
 
     mt = res_team["models_test"]
     mcv = res_cv["models"]
+    mcv6 = res_cv6["models"]
 
     prs = Presentation()
     prs.slide_width = Inches(13.333)
@@ -497,10 +501,10 @@ def build_presentation():
     s8 = prs.slides.add_slide(blank_layout)
     add_header_and_footer(s8, "07 • Hasil Eksperimen Utama", "Progresi Performa: Klasik → Non-BERT DL → IndoBERTweet → Ensemble", 8)
 
-    add_kpi_card(s8, 0.55, 1.08, 3.92, 0.98, "80,23% Acc | 80,29% F1", "Context-Aware Meta-Stacking",
+    add_kpi_card(s8, 0.55, 1.08, 3.92, 0.98, "80,23% Acc | 80,29% F1", "Context-Aware Meta-Stacking (Test)",
                  "ROC-AUC tertinggi 0,9552 • Log-Loss terendah 0,5919", C_EMERALD)
-    add_kpi_card(s8, 4.70, 1.08, 3.92, 0.98, "80,39% Macro F1", "IndoBERTweet 4-Config Soft Vote",
-                 "+10,66% vs Saputri 2018 (69,73%) • +4,39% vs Koto 2021 (76,0%)", C_PURPLE)
+    add_kpi_card(s8, 4.70, 1.08, 3.92, 0.98, "80,39% (Test) | 80,16% (10F)", "Kedua Protokol Tembus >80% F1",
+                 "Test 4-Cfg: 80,39% • 10F 6M: 80,03%–80,16% (LogLoss 0,5824)", C_PURPLE)
     add_kpi_card(s8, 8.85, 1.08, 3.92, 0.98, "p = 0,049 & 1,4e-6", "Signifikansi Statistik McNemar",
                  "Unggul signifikan vs IndoBERTweet Lex (p<0,05) & LR Paper", C_GOLD)
 
@@ -579,34 +583,34 @@ def build_presentation():
 
     add_notes(s9, "Seluruh 5 kelas emosi kini melampaui 74,7% F1, dengan kelas minoritas takut (fear) melonjak 22,97 poin menjadi 81,97% F1.")
 
-    # SLIDE 10: VALIDASI 10-FOLD CV & REPLIKASI TABEL I
+    # SLIDE 10: VALIDASI 10-FOLD CV 5-MODEL VS 6-MODEL (+INDOBERTWEET)
     s10 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s10, "09 • Studi Ablasi & 10-Fold CV", "Replikasi Fitur Saputri (2018) & Ketahanan 10-Fold CV (n=4.401)", 10)
+    add_header_and_footer(s10, "09 • Integrasi 10-Fold CV", "Integrasi oof_IndoBERTweet.npy (6 Model) pada 10-Fold Stratified CV (n=4.401)", 10)
 
     add_rect(s10, 0.55, 1.12, 6.02, 3.82, C_WHITE, line_color=C_BORDER, line_pt=1.0, rounded=True)
-    ab_p = os.path.join(FIG_CV, "fig6_table1_feature_replication.png")
+    ab_p = os.path.join(FIG_CV, "fig7_ensemble_5model_vs_6model.png")
     if os.path.exists(ab_p):
-        s10.shapes.add_picture(ab_p, Inches(0.65), Inches(1.50), width=Inches(5.82))
-    add_textbox(s10, 0.70, 1.18, 5.72, 0.28, "A. Replikasi Tabel I Ablasi Fitur Saputri et al. (10-Fold CV)",
-                font_size=10.5, bold=True, color=C_NAVY, align=PP_ALIGN.CENTER)
+        s10.shapes.add_picture(ab_p, Inches(0.65), Inches(1.48), width=Inches(5.82))
+    add_textbox(s10, 0.70, 1.18, 5.72, 0.28, "A. Perbandingan Strategi Ensemble: 5-Model vs 6-Model (10-Fold CV)",
+                font_size=10.2, bold=True, color=C_NAVY, align=PP_ALIGN.CENTER)
 
     add_rect(s10, 6.76, 1.12, 6.02, 3.82, C_WHITE, line_color=C_BORDER, line_pt=1.0, rounded=True)
-    div_p = os.path.join(FIG_CV, "fig2_model_diversity_and_correlation.png")
-    if os.path.exists(div_p):
-        s10.shapes.add_picture(div_p, Inches(6.86), Inches(1.48), width=Inches(5.82))
-    add_textbox(s10, 6.91, 1.18, 5.72, 0.28, "B. Heatmap Disagreement & Korelasi Error (n=4.401)",
-                font_size=10.5, bold=True, color=C_NAVY, align=PP_ALIGN.CENTER)
+    w_p = os.path.join(FIG_CV, "fig9_learned_weights_6model.png")
+    if os.path.exists(w_p):
+        s10.shapes.add_picture(w_p, Inches(6.86), Inches(1.58), width=Inches(5.82))
+    add_textbox(s10, 6.91, 1.18, 5.72, 0.28, "B. Alokasi Bobot Weighted Soft Voting Pool 6 Model (10-Fold CV)",
+                font_size=10.2, bold=True, color=C_NAVY, align=PP_ALIGN.CENTER)
 
     add_rect(s10, 0.55, 5.12, 12.23, 1.80, C_WHITE, line_color=C_TEAL, line_pt=1.1, rounded=True)
     add_rect(s10, 0.55, 5.12, 0.10, 1.80, C_TEAL)
-    add_textbox(s10, 0.80, 5.22, 11.8, 0.30, "Konsistensi Temuan pada Kedua Protokol Evaluasi:",
-                font_size=12.5, bold=True, color=C_NAVY)
+    add_textbox(s10, 0.80, 5.22, 11.8, 0.30, "Dampak Penggabungan Pool 6 Model (+oof_IndoBERTweet.npy) pada 10-Fold CV:",
+                font_size=12.3, bold=True, color=C_NAVY)
     add_bullets(s10, 0.80, 5.56, 11.8, 1.30, [
-        ("Tanpa Transformer Pralatih (Pure Saputri Features, 10-Fold CV): ", "Ensemble tetap mencapai 72,80% Macro F1 (+3,07% di atas Saputri 2018 sebesar 69,73%), membuktikan arsitektur ensemble unggul bahkan pada ruang fitur yang identik."),
-        ("Dengan Integrasi Transformer Domain Twitter (Split IndoNLU): ", "Penggabungan fitur ortografis/InSet + IndoBERTweet + Meta-Stacking melesatkan performa menembus ambang 80,29%–80,39% Macro F1."),
-    ], font_size=11.1, space_after=5, line_spacing=1.18)
+        ("Lonjakan F1 72,66% → 80,03%–80,16%: ", "Penambahan OOF IndoBERTweet melesatkan Context Meta-Stacking menjadi 80,03% (79,62% Acc) & Caruana Selection mencapai 80,16% F1 (bobot BERT 67,1%)."),
+        ("Pangkas Log-Loss -24,2% (0,7685 → 0,5824) & +ROC-AUC: ", "Meski IndoBERTweet tunggal meraih 79,99% F1, Log-Loss-nya tinggi (0,7685); Ensemble menekan Log-Loss ke 0,5824 dan menaikkan ROC-AUC 0,9441 → 0,9524."),
+    ], font_size=11.0, space_after=5, line_spacing=1.18)
 
-    add_notes(s10, "Baik tanpa Transformer (10-Fold CV: 72,80% vs 69,73%) maupun dengan integrasi IndoBERTweet (80,29%–80,39%), arsitektur Ensemble terbukti konsisten unggul.")
+    add_notes(s10, "Pada 10-Fold Stratified CV 6 model (+oof_IndoBERTweet.npy), Context Meta-Stacking melonjak dari 72,66% ke 80,03% (Caruana 80,16%) sekaligus memangkas Log-Loss 24,2% dari 0,7685 menjadi 0,5824 dan menaikkan ROC-AUC dari 0,9441 menjadi 0,9524.")
 
     # SLIDE 11: STUDI KASUS KUALITATIF
     s11 = prs.slides.add_slide(blank_layout)
@@ -669,13 +673,13 @@ def build_presentation():
 
     rq_cards = [
         (0.55, 1.15, C_NAVY, "Jawaban RQ1 — Kinerja Model Individual",
-         "Model DL non-pralatih meraih 67,42%–71,66% Macro F1, sedangkan konsolidasi 5-seed IndoBERTweet melompat ke 78,53%–80,18% F1 berkat pralatihan domain Twitter Indonesia."),
+         "Model DL non-pralatih meraih 67,42%–71,66% F1; fine-tuning IndoBERTweet melompat ke 77,77% (single) / 78,53%–80,18% (5-seed .npy) di Test & 79,99% F1 pada 10-Fold CV."),
         (6.82, 1.15, C_EMERALD, "Jawaban RQ2 — Performa & Kalibrasi Terbaik",
-         "IndoBERTweet 4-Config Soft Voting meraih 80,39% F1 (Acc 80,23%), dan Context-Aware Meta-Stacking meraih 80,29% F1 (Acc 80,23%) dengan ROC-AUC tertinggi (0,9552) & Log-Loss terendah (0,5919)."),
+         "Test (n=440): 4-Cfg BERT Vote 80,39% F1 & Context Meta-Stacking 80,29% F1 (AUC 0,9552, Loss 0,5919). 10-Fold CV (n=4.401): 80,03%–80,16% F1 (Log-Loss terendah 0,5824)."),
         (0.55, 3.12, C_BLUE, "Jawaban RQ3 — Dampak Ensemble Learning",
-         "YA. Ensemble menekan varians antar-seed (~2,9 poin), mengatasi weak-learner dilution (78,61% -> 80,29%), dan mengalahkan IndoBERTweet Lexicon secara signifikan (McNemar p = 0,049 < 0,05)."),
+         "YA. Ensemble menekan varians antar-seed (~2,9 poin), mengatasi weak-learner dilution (78,61% -> 80,29%), memangkas Log-Loss 24,2% di 10F CV (0,7685 -> 0,5824), & signifikan (p < 0,05)."),
         (6.82, 3.12, C_GOLD, "Jawaban RQ4 — Perbandingan vs Saputri et al. (2018)",
-         "Unggul +10,56% s.d. +10,66% di atas Logistic Regression paper (69,73%, p = 1,41e-6), +17,3% di atas Random Forest paper (63,06%), dan mengangkat kelas takut dari 59% ke 81,97% F1."),
+         "Unggul +10,56% s.d. +10,66% di atas Logistic Regression paper (69,73%, p = 1,41e-6), +17,3% di atas Random Forest (63,06%), dan mengangkat kelas takut dari 59% ke 81,97% F1."),
     ]
     for x_r, y_r, col_r, t_r, b_r in rq_cards:
         add_rect(s12, x_r, y_r, 5.96, 1.78, C_WHITE, line_color=col_r, line_pt=1.2, rounded=True)

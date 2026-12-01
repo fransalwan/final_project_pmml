@@ -45,26 +45,26 @@ Repositori ini mengimplementasikan dan mengintegrasikan **50 matriks probabilita
 
 ### 1. Perbandingan Lengkap Base Models, Varian `IndoBERTweet` (`.npy`), & Strategi Ensemble
 
-| Kategori | Model / Strategi Ensemble | Test Acc (`n=440`) | Test Macro P | Test Macro R | **Test Macro F1** | ROC-AUC / LogLoss | **10-Fold CV F1** |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Paper Ref (2018)** | Logistic Regression *(Saputri et al., 2018)* | — | — | — | — | — | **69,73%** |
-| **Paper Ref / Repro** | Random Forest *(Homogeneous Tree Ensemble)* | 61,14% | 61,31% | 62,76% | **61,50%** | 0,847 / 1,066 | **64,16%** *(Ref: 63,06%)* |
-| **Paper Repro** | Logistic Regression *(Saputri Features)* | 70,00% | 71,37% | 70,07% | **70,55%** | 0,902 / 0,860 | **69,74%** |
-| **DL Non-BERT** | Bi-LSTM *(Sequence DL)* | 66,59% | 67,85% | 67,29% | **67,42%** | 0,886 / 0,926 | — |
-| **DL Non-BERT** | Deep Residual NN *(3-Block + Highway)* | 67,50% | 69,13% | 67,79% | **68,15%** | 0,897 / 0,877 | **68,48%** |
-| **DL Non-BERT** | MH-Attention Encoder *(4-Head Attn + Gate)* | 69,77% | 71,19% | 69,89% | **70,38%** | 0,904 / 0,846 | **70,03%** |
-| **DL Non-BERT** | Simple NN *(Shallow 1-Layer MLP)* | 70,91% | 71,99% | 71,71% | **71,66%** | 0,907 / 0,831 | **71,74%** |
-| **DL Non-BERT** | Ensemble DL Non-BERT *(Tanpa Transformer)* | 71,14% | 72,22% | 71,37% | **71,57%** | 0,908 / 0,829 | **72,66%** *(Hybrid: **72,80%**)* |
-| **IndoBERTweet (`.npy`)** | `1_baseline` *(Single-Seed: 78,09 ± 0,77%)* → 5-Seed | 79,55% | 79,98% | 79,54% | **79,70%** | 0,954 / 0,609 | — |
-| **IndoBERTweet (`.npy`)** | `2_ortho` *(Single-Seed: 78,62 ± 0,66%)* → 5-Seed | 80,00% | 80,55% | 79,94% | **80,18%** | 0,954 / 0,638 | — |
-| **IndoBERTweet (`.npy`)** | `3_lexicon` *(Single-Seed: 77,90 ± 0,82%)* → 5-Seed | 78,18% | 79,19% | 78,13% | **78,53%** | 0,953 / 0,614 | — |
-| **IndoBERTweet (`.npy`)** | `4_ortho+lex+focal` *(Single-Seed: 78,11 ± 0,67%)* → 5-Seed | 78,64% | 79,30% | 78,66% | **78,91%** | 0,950 / 0,609 | — |
-| **Ensemble Pool** | **IndoBERTweet 4-Config Soft Voting** | **80,23%** | **80,82%** | **80,11%** | **80,39%** *(+10,66%)* | 0,954 / 0,602 | — |
-| **Hetero DL Pool** | Equal Soft Voting *(8 Model — Dilution Effect)* | 78,64% | 79,23% | 78,24% | **78,61%** | 0,950 / 0,625 | **71,26%** *(Non-BERT)* |
-| **Hetero DL Pool** | Caruana Weighted Calibrated Blending | **80,23%** | 80,64% | **79,98%** | **80,24%** | **0,955 / 0,592** | **72,56%** *(Non-BERT)* |
-| **Proposed** | **Context-Aware Meta-Stacking (Hetero DL)** | **80,23%** | **80,78%** | **79,98%** | **80,29%** *(+10,56%)* | **0,955 / 0,592** | **72,66%** *(Non-BERT)* |
+| Kategori | Model / Strategi Ensemble | Test Acc (`n=440`) | Test Macro P | Test Macro R | **Test Macro F1** | ROC-AUC / LogLoss | **10F CV (5M)** | **10F CV (6M +BERT)** |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Paper Ref (2018)** | Logistic Regression *(Saputri et al., 2018)* | — | — | — | — | — | **69,73%** | — |
+| **Paper Ref / Repro** | Random Forest *(Homogeneous Tree Ensemble)* | 61,14% | 61,31% | 62,76% | **61,50%** | 0,847 / 1,066 | **64,16%** *(Ref: 63,06%)* | — |
+| **Paper Repro** | Logistic Regression *(Saputri Features)* | 70,00% | 71,37% | 70,07% | **70,55%** | 0,902 / 0,860 | **69,74%** | — |
+| **DL Non-BERT** | Bi-LSTM *(Sequence DL)* | 66,59% | 67,85% | 67,29% | **67,42%** | 0,886 / 0,926 | — | — |
+| **DL Non-BERT** | Deep Residual NN *(3-Block + Highway)* | 67,50% | 69,13% | 67,79% | **68,15%** | 0,897 / 0,877 | **68,48%** | — |
+| **DL Non-BERT** | MH-Attention Encoder *(4-Head Attn + Gate)* | 69,77% | 71,19% | 69,89% | **70,38%** | 0,904 / 0,846 | **70,03%** | — |
+| **DL Non-BERT** | Simple NN *(Shallow 1-Layer MLP)* | 70,91% | 71,99% | 71,71% | **71,66%** | 0,907 / 0,831 | **71,74%** | — |
+| **DL Non-BERT** | Ensemble DL Non-BERT *(Tanpa Transformer)* | 71,14% | 72,22% | 71,37% | **71,57%** | 0,908 / 0,829 | **72,66%** *(Hybrid: **72,80%**)* | — |
+| **IndoBERTweet (`.npy`)** | `1_baseline` *(Single-Seed: 78,09 ± 0,77%)* / OOF | 79,55% | 79,98% | 79,54% | **79,70%** | 0,954 / 0,609 | — | **79,99%** *(LogLoss 0,769)* |
+| **IndoBERTweet (`.npy`)** | `2_ortho` *(Single-Seed: 78,62 ± 0,66%)* → 5-Seed | 80,00% | 80,55% | 79,94% | **80,18%** | 0,954 / 0,638 | — | — |
+| **IndoBERTweet (`.npy`)** | `3_lexicon` *(Single-Seed: 77,90 ± 0,82%)* → 5-Seed | 78,18% | 79,19% | 78,13% | **78,53%** | 0,953 / 0,614 | — | — |
+| **IndoBERTweet (`.npy`)** | `4_ortho+lex+focal` *(Single-Seed: 78,11 ± 0,67%)* → 5-Seed | 78,64% | 79,30% | 78,66% | **78,91%** | 0,950 / 0,609 | — | — |
+| **Ensemble Pool** | **IndoBERTweet 4-Config Soft Voting** | **80,23%** | **80,82%** | **80,11%** | **80,39%** *(+10,66%)* | 0,954 / 0,602 | — | — |
+| **Hetero DL Pool** | Equal Soft Voting *(Cross-Paradigm)* | 78,64% | 79,23% | 78,24% | **78,61%** | 0,950 / 0,625 | **71,26%** | **75,86%** *(Hybrid)* |
+| **Hetero DL Pool** | Caruana / Weighted Soft Blending | **80,23%** | 80,64% | **79,98%** | **80,24%** | **0,955 / 0,592** | **72,56%** | **79,99%** *(AUC 0,952)* |
+| **Proposed** | **Context-Aware Meta-Stacking** | **80,23%** | **80,78%** | **79,98%** | **80,29%** *(+10,56%)* | **0,955 / 0,592** | **72,66%** | **80,03%** *(Caruana: **80,16%**, Loss **0,582**)* |
 
-> **Uji Signifikansi Eksak McNemar (`Context-Aware Meta-Stacking`):** Unggul signifikan secara statistik atas `LR_Paper` ($p = 1{,}41 \times 10^{-6}$), `Encoder_Model` ($p = 9{,}20 \times 10^{-7}$), serta `IndoBERTweet_3_Lexicon` (`13` menang vs `4` kalah, $p = 0{,}0490 < 0{,}05$). *Oracle Upper Bound* mencapai **`89,32%`** (`Hetero DL`) dan **`90,00%`** (`Hybrid`).
+> **Uji Signifikansi & Kalibrasi:** Pada `Test Set (n=440)`, `Context-Aware Meta-Stacking` unggul signifikan atas `LR_Paper` ($p = 1{,}41 \times 10^{-6}$), `Encoder_Model` ($p = 9{,}20 \times 10^{-7}$), serta `IndoBERTweet_3_Lexicon` ($p = 0{,}0490 < 0{,}05$), dengan *Oracle Upper Bound* **`89,32%`** (`Hetero DL`) / **`90,00%`** (`Hybrid`). Pada `10-Fold Stratified CV (n=4.401)`, integrasi `oof_IndoBERTweet.npy` memangkas *Log-Loss* sebesar **24,2%** (`0,7685 → 0,5824`) dan menaikkan `ROC-AUC` (`0,9441 → 0,9524`).
 
 ### 2. Evaluasi Per Kelas Emosi (`Test Set n = 440`)
 
@@ -104,7 +104,8 @@ Seluruh **50 file `.npy`** hasil pelatihan `IndoBERTweet` lokal tersimpan di `in
 └── indo_emotion_ensemble/
     ├── features_saputri2018.py                                # Modul ekstraksi fitur identik Saputri et al. (2018)
     ├── run_indobertweet_local.py                              # Pelatihan GPU lokal (FP16) 4 konfig IndoBERTweet × 5 seed -> .npy
-    ├── integrate_indobertweet_ensemble.py                     # Integrasi .npy + Caruana Selection + Context Meta-Stacking
+    ├── integrate_indobertweet_ensemble.py                     # Integrasi .npy (Test n=440) + Caruana Selection + Context Meta-Stacking
+    ├── update_ensemble_10fold_with_indobertweet.py            # Integrasi oof_IndoBERTweet.npy (10-Fold CV n=4401) & grafik fig7-fig9
     ├── run_team_split_ensemble.py                             # Pipeline model dasar non-pralatih pada split resmi
     ├── run_ensemble_experiments.py                            # Pipeline eksperimen 10-Fold Stratified CV (n=4401)
     ├── generate_team_curves_and_arch.py                       # Generator diagram arsitektur & kurva training/validasi (300 DPI)
@@ -113,8 +114,8 @@ Seluruh **50 file `.npy`** hasil pelatihan `IndoBERTweet` lokal tersimpan di `in
     ├── build_ensemble_notebook.py                             # Skrip generator & eksekutor Jupyter Notebook (.ipynb)
     ├── build_presentation_pptx.py                             # Skrip generator slide presentasi PowerPoint (.pptx)
     ├── indobertweet_probs/                                    # 50 matriks probabilitas .npy IndoBERTweet (per-seed & 5-seed avg)
-    ├── oof_predictions_team_split/ & oof_predictions/         # Cache probabilitas .npy model pendamping & OOF 10-Fold
-    ├── outputs_team_split/ & outputs/                         # Log metrik lengkap dalam format JSON
+    ├── oof_predictions_team_split/ & oof_predictions/         # Cache probabilitas .npy model pendamping & OOF 10-Fold (+oof_IndoBERTweet.npy)
+    ├── outputs_team_split/ & outputs/                         # Log metrik lengkap dalam format JSON (termasuk ensemble_results_with_indobertweet.json)
     └── figures_team_split/ & figures/                         # Seluruh visualisasi beresolusi tinggi (300 DPI)
 ```
 
@@ -130,8 +131,9 @@ pip install "transformers==4.49.0" numpy pandas scipy scikit-learn tensorflow ma
 # 2. Melatih 4 konfigurasi IndoBERTweet × 5 seed di GPU lokal & mengekspor 50 file .npy
 python indo_emotion_ensemble/run_indobertweet_local.py
 
-# 3. Menggabungkan seluruh matriks .npy ke dalam Heterogeneous Deep Learning Ensemble
+# 3. Menggabungkan seluruh matriks .npy pada Test Set (n=440) & 10-Fold CV (n=4.401)
 python indo_emotion_ensemble/integrate_indobertweet_ensemble.py
+python indo_emotion_ensemble/update_ensemble_10fold_with_indobertweet.py
 
 # 4. Memperbarui grafik arsitektur, laporan (.docx & .pdf), notebook (.ipynb), dan slide (.pptx)
 python indo_emotion_ensemble/generate_team_curves_and_arch.py
